@@ -291,7 +291,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
          function <?php echo esc_js($this->prefix); ?>_pform_doValidate<?php echo '_'.esc_js($this->print_counter); ?>(form)
          {
             document.<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>.cp_ref_page.value = document.location;
-            $dexQuery = jQuery.noConflict();<?php if (!is_admin() && $this->get_option('cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha) != 'false') { ?>
+            $dexQuery = jQuery.noConflict();<?php if (!(is_admin() && current_user_can('edit_pages')) && $this->get_option('cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha) != 'false') { ?>
             if (document.<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>.hdcaptcha_<?php echo esc_js($this->prefix); ?>_post.value == '') { setTimeout( "<?php echo esc_js($this->prefix); ?>_cerror<?php echo '_'.esc_js($this->print_counter); ?>()", 100); return false; }
             var result = $dexQuery.ajax({ type: "GET", url: "<?php echo $this->get_site_url_slash(); ?>ps=<?php echo '_'.esc_js($this->print_counter); ?>&<?php echo esc_js($this->prefix); ?>_pform_process=2&<?php echo esc_js($this->prefix); ?>_id=<?php echo $this->item; ?>&inAdmin=1&ps=<?php echo '_'.esc_js($this->print_counter); ?>&hdcaptcha_<?php echo esc_js($this->prefix); ?>_post="+document.<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>.hdcaptcha_<?php echo esc_js($this->prefix); ?>_post.value, async: false }).responseText;
             if (result.indexOf("captchafailed") != -1) {
@@ -694,20 +694,29 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         // space to include some script in the post or page areas if needed
     }
 
+
     /* hook for checking posted data for the admin area */
 
     function data_management_loaded() {
         global $wpdb;
 
         $action = $this->get_param('cp_contactformtoemail_do_action_loaded');
-    	if (!$action) return; // go out if the call isn't for this one
+        if (!$action) return; // go out if the call isn't for this one
 
-        if ($this->get_param('cp_contactformtoemail_id')) $this->item = $this->get_param('cp_contactformtoemail_id');
+        if ($this->get_param('cp_contactformtoemail_id')) $this->item = intval($this->get_param('cp_contactformtoemail_id'));
 
         if ($action == "wizard" && current_user_can('manage_options') && wp_verify_nonce( $_POST['anonce'], 'cpappb_actions_pwizard'))
         {
             $shortcode = '['.$this->shorttag.' id="'.$this->item .'"]';
-            $this->postURL = $this->publish_on(sanitize_text_field($_POST["whereto"]), sanitize_text_field(@$_POST["publishpage"]), sanitize_text_field(@$_POST["publishpost"]), $shortcode, sanitize_text_field($_POST["posttitle"]));
+            $publishstatus = (isset($_POST["publishstatus"]) && $_POST["publishstatus"] === 'draft') ? 'draft' : 'publish';
+            $this->postURL = $this->publish_on(
+                sanitize_text_field($_POST["whereto"]),
+                sanitize_text_field(@$_POST["publishpage"]),
+                sanitize_text_field(@$_POST["publishpost"]),
+                $shortcode,
+                sanitize_text_field($_POST["posttitle"]),
+                $publishstatus
+            );
             return;
         }
 
@@ -718,17 +727,17 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     }
 
 
-    private function publish_on($whereto, $publishpage = '', $publishpost = '', $content = '', $posttitle = 'Booking Form')
+    private function publish_on($whereto, $publishpage = '', $publishpost = '', $content = '', $posttitle = 'Contact Form', $publishstatus = 'publish')
     {
         global $wpdb;
         $id = '';
-        if ($whereto == '0' || $whereto =='1') // new page
+        if ($whereto == '0' || $whereto =='1') // new page or post
         {
             $my_post = array(
-              'post_title'    => $posttitle,
-              'post_type' => ($whereto == '0'?'page':'post'),
-              'post_content'  => $content, // 'This is a <b>preview</b> page, remember to publish it if needed. You can edit the full form settings into the admin settings page.<br /><br /> '.
-              'post_status'   => 'publish'
+              'post_title'   => $posttitle,
+              'post_type'    => ($whereto == '0' ? 'page' : 'post'),
+              'post_content' => $content,
+              'post_status'  => ($publishstatus === 'draft' ? 'draft' : 'publish')
             );
 
             // Insert the post into the database
@@ -736,17 +745,19 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         }
         else
         {
-            $id = ($whereto == '2'?$publishpage:$publishpost);
+            $id = intval($whereto == '2' ? $publishpage : $publishpost);
             $post = get_post( $id );
-            $pos = strpos($post->post_content,$content);
-            if ($pos === false)
-            {
-                $my_post = array(
-                      'ID'           => $id,
-                      'post_content' => $content.$post->post_content,
-                  );
-                // Update the post into the database
-                wp_update_post( $my_post );
+            if ( $post ) {
+                $pos = strpos($post->post_content, $content);
+                if ($pos === false)
+                {
+                    $my_post = array(
+                          'ID'           => $id,
+                          'post_content' => $content . $post->post_content,
+                      );
+                    // Update the post into the database
+                    wp_update_post( $my_post );
+                }
             }
         }
         return get_permalink($id);
@@ -820,8 +831,10 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         $captcha_tr = '';
         if (!empty($_COOKIE['rand_code'.$sequence])) $captcha_tr = get_transient( "cpeople-captcha-".sanitize_key($_COOKIE['rand_code'.$sequence]));
 
+        $is_authorized_admin = ( is_admin() && current_user_can( 'edit_pages' ) );
+
         if (
-               (!is_admin() && $this->get_option('cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha) != 'false') &&
+               (!$is_authorized_admin && $this->get_option('cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha) != 'false') &&
                ( !isset($_SESSION['rand_code'.$sequence]) || (strtolower($this->get_param('hdcaptcha_'.$this->prefix.'_post')) != strtolower($_SESSION['rand_code'.$sequence])) ||
                  ($_SESSION['rand_code'.$sequence] == '')
                )
@@ -873,8 +886,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         }
 
         // get form info
-        //---------------------------
-        require_once(ABSPATH . "wp-admin" . '/includes/file.php');
+        //---------------------------       
         $form_data = json_decode($this->cleanJSON($this->get_option('form_structure', CP_CFEMAIL_DEFAULT_form_structure)));
         $fields = array();
         foreach ($form_data[0] as $item)
@@ -905,21 +917,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                 $params[str_replace($sequence,'',$item)] = $value;
                 $founddata = true;
             }
-
-        foreach ($_FILES as $item => $value)
-            if (isset($fields[str_replace($sequence,'',$item)]) && $this->check_upload($_FILES[$item]))
-            {
-                $buffer .= $fields[str_replace($sequence,'',$item)] . ": ". $value["name"] . "\n\n";
-                $params[str_replace($sequence,'',$item)] = $value["name"];
-                $founddata = true;
-                $movefile = wp_handle_upload( $_FILES[$item], array( 'test_form' => false ) );
-                if ( $movefile )
-                {
-                    $params[str_replace($sequence,'',$item)."_link"] = $movefile["file"];
-                    $params[str_replace($sequence,'',$item)."_url"] = $movefile["url"];
-                }
-                // else {print_r($movefile);exit;}    // un-comment this line if the uploads aren't working
-            }
+        
         $buffer_A = $buffer;
 
         if (!$founddata)
@@ -992,25 +990,14 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
         $this->ready_to_go_reservation($item_number, "", $params);
 
-        if (is_admin())
-            return;  
+        if ($is_authorized_admin)
+          return;
          
         if ($_POST[ $this->prefix."_pform_status"] == '1')
             echo 'OK';
         else
             header("Location: ".$this->get_option('fp_return_page', CP_CFEMAIL_DEFAULT_fp_return_page));
         exit();
-    }
-
-
-    function check_upload($uploadfiles) {
-        $filename = $uploadfiles['name'];
-        $filetype = wp_check_filetype( basename( $filename ), null );
-
-        if ( in_array ($filetype["ext"],array("php","asp","aspx","cgi","pl","perl","exe","cmd","js","msi")) )
-            return false;
-        else
-            return true;
     }
 
 
@@ -1048,8 +1035,6 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         {
             $message = str_replace('<'.'%'.$item.'%'.'>',(is_array($value)?(implode(", ",$value)):($value)),$message);
             $subject = str_replace('<'.'%'.$item.'%'.'>',(is_array($value)?(implode(", ",$value)):($value)),$subject);
-            if (strpos($item,"_link"))
-                $attachments[] = $value;
         }
 
         $message = str_replace('<'.'%itemnumber%'.'>',$itemnumber,$message);
@@ -1071,9 +1056,9 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         else
             $from_1 = $from;
 
-        // if is_admin and not required emails end function here
-        if (is_admin() && !isset($_POST["sendemails_admin"]))   
-            return;     
+        // if authorized admin and not required emails end function here
+        if (is_admin() && current_user_can('edit_pages') && !isset($_POST["sendemails_admin"]))   
+            return;   
         
         if ($this->get_option('fp_enableemail', 'true') != 'false')
         {
