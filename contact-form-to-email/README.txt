@@ -1,20 +1,21 @@
 === Contact Form Email ===
 Contributors: codepeople
 Donate link: https://form2email.dwbooster.com/download
-Tags: contact form,contact,email,contact form database,form
+Tags: contact form,contact,email,contact form database,ai
 Requires at least: 3.0.5
 Tested up to: 7.1
-Stable tag: 1.3.70
+Stable tag: 1.3.71
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Contact form with visual form builder. Contact form that sends the data to email, to a database list and to CSV / Excel files. 
+Contact form with visual form builder, database storage, CSV/Excel export, and direct email replies powered by a free AI assistant.
 
 == Description ==
 
 Contact Form to Email features:
 
 	► Email delivery & notifications	
+	► Direct email reply with free AI assistant (no API key required)
 	► Saves messages into database
 	► Export to Excel / CSV
 	► Printable list of messages
@@ -23,225 +24,219 @@ Contact Form to Email features:
 	► Field validation
 	► Printable reports
 	► One-click contact form
-    ► Classic and ajax submission available
+	► Classic and AJAX submission available
 	► Automatic email reports
-    ► Supports GDPR compliant forms
+	► Supports GDPR-compliant forms
 	► ... and more features (see below)
 
-The **Contact Form to Email** is a powerful and easy WordPress plugin to create **contact forms** and **send their data email addresses**.
+**Contact Form to Email** is a powerful and easy-to-use WordPress plugin to create **contact forms**, **send their data to email addresses**, and **reply directly from the admin dashboard with AI assistance**.
 
-**Contact Form to Email** also **saves the contact form data into a database**, provides **printable reports** and the option to **export selected data to CSV/Excel** files.
+**Contact Form to Email** also **saves the contact form data into a database**, provides **printable reports**, and includes the option to **export selected data to CSV/Excel** files.
 
 = Contact Form to Email Main Features: =
 
-* **Email delivery / notifications:** The contact form data is sent by email to one or more email addresses. It also supports the configuration of auto-replies to the user who filled the contact form.
-* **Form data saved into the database:** Avoid losing submissions and keep a record of the received contact form messages.
-* **Printable list of messages:** Get the list of contacts received from the contact form within a selected date range and print it.
-* **Export data to CSV/Excel:** Export the contact form data to a standard format that can be used by other applications. Export the email addresses and other contact form data using date and text search filters.
-* **Automatic reports:** Provide automatic reports of the contact form usage and data entered into the form. Report of daily submissions and accumulative hourly report. Printable reports for specific fields into the contact form. Helps you to understand your data.
-* **Automatic email reports:** Automatic reports sent to the indicated email addresses on a regular period.
-* **Form Validation:** Set validation rules for each contact form field. Keep your data clean.
-* **Anti-spam protection:** Built-it captcha anti-spam protection. No need to rely on external services for the contact form anti-spam protection.
-* **Drag and drop contact form builder:** A basic and easy to use contact form builder for customizing the form fields and form validation.
-* **Customizable email messages:** Specify the text of the contact form email notifications. Supports both plain text emails and HTML formatted emails.
-* **Multi language support:** The contact form builder allows to enter the field labels and validations in any language. It supports special characters.
-* **Classic and Ajax submission:** After clicking the submit button the user can be redirected to a "thank you" page or a "thank you" message can be displayed in the same form page without having to refresh it. This can be configured in the settings.
-* **Enable/Disable notifications:** Both email notifications to administrators and email confirmation to users can be optionally enabled or disabled form the settings area.
+* **Direct Email Reply with AI Assistant:** Reply to bookings and contact messages directly from the WordPress admin messages list. Includes a built-in, free AI assistant to automatically draft polite, context-aware responses in seconds—with **no API key or external account required**.
+* **Email delivery / notifications:** The contact form data is sent by email to one or more email addresses. It also supports configuring auto-replies to the user who filled out the contact form.
+* **Form data saved into the database:** Avoid losing submissions and keep a complete record of received contact form messages.
+* **Printable list of messages:** View the list of messages received from the contact form within a selected date range and print it.
+* **Export data to CSV/Excel:** Export contact form data to a standard format that can be used by other applications. Export email addresses and other contact form data using date and text search filters.
+* **Automatic reports:** Generate automatic reports of contact form usage and submitted data, including daily submission reports, cumulative hourly reports, and printable reports for specific fields to help you understand your data.
+* **Automatic email reports:** Send automatic reports to specified email addresses on a regular schedule.
+* **Form validation:** Set validation rules for each contact form field to keep your data clean.
+* **Anti-spam protection:** Built-in captcha anti-spam protection. No need to rely on external services for contact form anti-spam protection.
+* **Drag and drop contact form builder:** An intuitive contact form builder for customizing form fields and validation rules.
+* **Customizable email messages:** Specify the text of the contact form email notifications. Supports both plain text and HTML-formatted emails.
+* **Multi-language support:** The contact form builder allows you to enter field labels and validations in any language, with full support for special characters.
+* **Classic and AJAX submission:** After clicking the submit button, the user can be redirected to a "Thank You" page, or a "Thank You" message can be displayed on the same form page without refreshing it. This can be configured in the settings.
+* **Enable/Disable notifications:** Both email notifications to administrators and email confirmations to users can be optionally enabled or disabled from the settings area.
 
 
-= Contact Form to Email - More features = 
+= Contact Form to Email - More Features = 
  
-There are also commercial versions of the Contact Form to Email with other features not listed here that can be get at https://form2email.dwbooster.com/download
+There are also commercial versions of Contact Form to Email with additional features available at https://form2email.dwbooster.com/download
  
-Commercial version can be converted in a payment form / booking form with integration with mulitple payment gateways: PayPal Standard, PayPal Pro, Stripe, Authorize.net, Skrill, Mollie / iDeal, TargetPay / iDeal, SagePay, RedSys TPV and Sage Payments. Payments are SCA ready (Strong Customer Authentication), compatible with the new Payment services (PSD 2) - Directive (EU).
+The commercial version can be converted into a payment form or booking form with integration for multiple payment gateways: PayPal Standard, PayPal Pro, Stripe, Authorize.net, Skrill, Mollie / iDEAL, TargetPay / iDEAL, SagePay, RedSys TPV, and Sage Payments. Payments are SCA-ready (Strong Customer Authentication) and compatible with the EU Payment Services Directive (PSD2).
  
-Commercial version also features a ultra-powerful visual form builder, file upload fields, conditional logic, multi-page forms, WooCommerce integration, Mailchimp integration, Clickatell and Twilio SMS integration, iCal attachments, signature fields to sign with the mouse or directly in the touchscreens, etc...
+The commercial version also features an ultra-powerful visual form builder, file upload fields, conditional logic, multi-page forms, WooCommerce integration, Mailchimp integration, Clickatell and Twilio SMS integration, iCal attachments, signature fields for signing with a mouse or directly on touchscreens, and more.
 
 = Contact Form to Email Messages List =
 
-The messages list helps to check the past contact form submissions and print or export them. Includes a search/filter form with the following options:
+The messages list helps you review past contact form submissions, reply directly to users, and print or export records. It includes a search/filter form with the following options:
 
-* **Search for:** Search for a text into the contact form messages.
-* **From ... to:** Date interval to be included in the list/reports.
-* **Item:** You can have more than one contact form. Select here if you want to get the results of a specific contact form or from all contact forms.
-* **Filter:** Shows the list according to the selected filters/options.
-* **Export to CSV:** Export the CSV data according to the selected filters/options.
+* **Search for:** Search for specific text within the contact form messages.
+* **From ... To:** Date range to include in the list and reports.
+* **Item:** If you have more than one contact form, select whether to view results from a specific contact form or from all forms.
+* **Filter:** Displays the list according to the selected filters and options.
+* **Export to CSV:** Exports the CSV data according to the selected filters and options.
 
-The CSV file will contain a first row with the field names and the next rows will contain one contact form submission per row, with one for field on each column. This way you can easily import the data from other applications or just select the columns/fields that you need (example: select only the emails). A CSV file can be opened and managed using Excel.
+Each message in the list includes quick action buttons:
 
-The list of contact form messages is shown below the search area. A print button below the list provides the messages list in a printable format.
+* **Reply (with AI Assistant):** Opens a reply modal pre-filled with the user's email address and original submission. You can type brief instructions (e.g., *"Confirm the booking for Tuesday at 10 AM"*) and click **Generate with AI** to draft a complete reply using a free, keyless AI service. Sent replies are automatically appended to the message record for easy tracking.
+* **Edit:** Modify the stored submission data.
+* **Delete:** Remove individual or marked submissions.
+
+The exported CSV file contains a header row with the field names, followed by one contact form submission per row, with one form field in each column. This allows you to easily import the data into other applications or select only the columns/fields you need (for example, selecting only email addresses). A CSV file can be opened and managed directly in Excel.
+
+The list of contact form messages is shown below the search area. A **Print** button below the list formats the messages into a printer-friendly view.
 
 = The Contact Form Reports =
 
-The reports section lets you **analyze the use of the contact forms** and the data entered into them. The first section of the reports is a filter section similar to the one that appears in the messages list page. Below the filters section there are three graphical reports:
+The reports section lets you **analyze the usage of your contact forms** and the data entered into them. The first section contains a filter bar similar to the one on the messages list page. Below the filters, three graphical reports are available:
 
-* **Submissions per day:** The report will display in point-lines graphic how many contact form submissions have been received each day in the selected date range. This report can be used to evaluate the contact form peaks and measure the impact of marketing actions.
+* **Submissions per day:** Displays a line graph showing how many contact form submissions were received each day within the selected date range. This report can be used to evaluate contact form peaks and measure the impact of marketing campaigns.
 
-* **Submissions per hour:** The report will display in a point-lines graphic how many contact form messages are received on each hour of the date; this is for the total messages in the selected date range. This report can be used for checking peak hours and focus the support service on those hours.
+* **Submissions per hour:** Displays a line graph showing how many contact form messages were received during each hour of the day across all messages in the selected date range. This report helps identify peak hours so you can focus support resources accordingly.
 
-* **Report of values for a selected field:** Select any of the contact form fields and other information fields (like date, IP address, hours) to get a report of how many times each value have been entered or selected. This is very useful if you form is used as a poll to get feedback from users, it makes easy to generate a report on selectable contact form fields. This report can be used also to study the most common data entered in the contact form and get a better idea of your customer's profile and needs.
+* **Report of values for a selected field:** Select any contact form field or metadata field (such as date, IP address, or hour) to see how many times each value has been entered or selected. This is very useful if your form is used as a poll to gather feedback, making it easy to generate reports on selectable fields and better understand your customers' profiles and needs.
 
-A print button at the end of the page can be used to print the report of the values for the selected contact form field in a printer-friendly format.
+A **Print** button at the bottom of the page lets you print the value report for the selected contact form field in a printer-friendly format.
 
 = Automatic Email Reports =
 
-The Contact Form to Email plugin allows the setup of two types of automatic (periodical) Email reports:
+The Contact Form to Email plugin supports two types of automatic (periodic) email reports:
 
-* **Global Email Reports:** Can be setup below the list of forms. This report sends a report with the new submissions of all forms every the specified number of days.
+* **Global Email Reports:** Configured below the list of forms. This option sends a report containing new submissions across all forms every specified number of days.
 
-* **Form Email Reports:** Can be setup on the settings page of each form. This report sends a report with the new submissions of the related form every the specified number of days.
+* **Form Email Reports:** Configured on the settings page of each individual form. This option sends a report containing new submissions for that specific form every specified number of days.
 
-The reports are attached in a CSV / Excel file into the emails. In both cases the destination email addresses, email subject, email text and the report's interval can be specified. More info available in the section "Other Notes".
+Reports are attached as a CSV/Excel file to the emails. In both cases, you can specify the destination email addresses, email subject, email text, and report interval. More information is available in the "Other Notes" section.
 
 
 = Language Support =
 
-The Contact Form to Email plugin is compatible with all charsets. The troubleshoot area contains options to change the encoding of the plugin database tables if needed.
+The Contact Form to Email plugin is compatible with all character sets. The troubleshoot area contains options to change the encoding of the plugin database tables if needed. Multiple translations are already included in the plugin.
 
-Translations are supported through PO/MO files located in the Contact Form to Email plugin folder "languages".
+= Form Builder & AI-Assisted Replies =
 
-Multiple translations are already included in the plugin.
-
-= Contact Form to Email Updates =
-
-New features has been published in the current Contact Form to Email version 1.2.7 based on the feedback received and we would like to thank you all the people that have supported the development, provided feedback and feature requests. The plugin is currently over the 630,000 downloads/installations and a new set of updates is already being prepared, any feature requests will be welcome. Thank you!
-
-= New: Form Builder =
-
-In the latest update a form builder was included to visually add/modify/delete text fields, text-areas and emails with their respective validations.
+The plugin includes a visual drag-and-drop form builder to add, modify, and delete text fields, textareas, and email fields with their respective validations, plus an AI-assisted email reply system directly inside the bookings/messages list.
 
 
 == Installation ==
 
 To install Contact Form to Email, follow these steps:
 
-1.	Download and unzip the Contact Form to Email plugin
-2.	Upload the entire contact-form-to-email/ directory to the /wp-content/plugins/ directory
-3.	Activate the Contact Form to Email plugin through the Plugins menu in WordPress
-4.	Configure the contact form settings at the administration menu >> Settings >> Contact Form to Email
-5.	To insert the contact form into some content or post use the icon that will appear when editing contents
+1. Download and unzip the Contact Form to Email plugin.
+2. Upload the entire `contact-form-to-email/` directory to the `/wp-content/plugins/` directory.
+3. Activate the Contact Form to Email plugin through the **Plugins** menu in WordPress.
+4. Configure the contact form settings under **Settings > Contact Form to Email**.
+5. To insert the contact form into a page or post, use the block or editor icon when editing content.
 
 == Frequently Asked Questions ==
 
 = Where do I report security bugs found in this plugin? =
 
-Please report security bugs found in the source code of the undefined plugin through the [Patchstack Vulnerability Disclosure  Program](https://patchstack.com/database/vdp/b5999dcd-5fdc-4659-bd6c-8739770b7b7f). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
+Please report security bugs found in the source code of the Contact Form to Email plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/b5999dcd-5fdc-4659-bd6c-8739770b7b7f). The Patchstack team will assist you with verification, CVE assignment, and notifying the developers of this plugin.
+
+= Q: Do I need an API key or paid account to use the AI Reply Assistant? =
+
+A: No. The AI Reply Assistant in the messages list works out of the box using a free, keyless AI service. You do not need to register for an external account or enter an API key to generate email replies.
 
 = Q: How can I add specific fields into the email message? =
 
-A: There is a tag named &lt;%INFO%&gt; that is replaced with all the information posted from the contact form, however you can use also optional tags for specific fields into the contact form.
+A: There is a tag named `<%INFO%>` that is replaced with all the information submitted from the contact form. However, you can also use optional tags for specific fields in the contact form.
 
-For doing that, click the desired field into the form builder and in the settings box for that field there is a read-only setting named "Field tag for the message (optional):". Copy & paste that tag into the contact form message text and after the form submission that tag will be replaced with the text entered in the form field.
+To do this, click the desired field in the form builder and look for the read-only setting named **"Field tag for the message (optional):"**. Copy and paste that tag into the contact form email message text; after form submission, the tag will be replaced with the text entered in that form field.
 
-The tags have this structure (example): &lt;%fieldname1%&gt;, &lt;%fieldname2%&gt;, &lt;%fieldname3%&gt;, ...
+The tags have this structure (example): `<%fieldname1%>`, `<%fieldname2%>`, `<%fieldname3%>`, ...
 
 More info and supported tags at https://form2email.dwbooster.com/faq#q81
 
 = Q: Can I add a reference to the item number (submission number) into the email? =
 
-A: Use the tag &lt;%itemnumber%&gt; into the email content. That tag will be replaced by the contact form submission item number.
+A: Yes. Use the tag `<%itemnumber%>` in the email content. That tag will be replaced by the contact form submission item number.
 
 
-= Q: The contact form doesn't appear. What is the solution? = 
+= Q: I'm having problems with non-Latin characters in the contact form. =
 
-A: The cause is in most cases a conflict with a third party plugin or with the theme. To fix that, go to the "troubleshoot area" (located below the list of forms in the settings area) change the "Script load method" from "Classic" to "Direct".
-
-If the problem persists after that modification please contact our support service and we will give you a solution. We will appreciate any feedback to make the contact form avoid conflicts with third party plugins/themes.
+A: Use the "Troubleshoot Area" to change the character encoding. Try the UTF-8 option first.
 
 
-= Q: I'm having problems with non-latin characters in the contact form. =
-
-A: Use the "troubleshoot area" to change the character encoding. Try first with the UTF-8 option.
-
-
-= Q: I'm getting this message: "Destination folder already exists". Solution? =
+= Q: I'm getting this message: "Destination folder already exists". What is the solution? =
 
 A: The free version must be deleted before installing the pro version.
 
-If you are uploading a new version via Plugins - New - Upload and a previous version is still installed, then delete the previous version first. This is a safe step, the plugin's data and settings won't be lost during the process.
+If you are uploading a new version via **Plugins > Add New > Upload** and a previous version is still installed, delete the previous version first. This is a safe step; the plugin's data and settings will not be lost during the process.
 
-Another alternative is to overwrite the plugin files through a FTP connection. This is also a safe step.
+Another alternative is to overwrite the plugin files through an FTP connection. This is also a safe step.
 
 
-= Q: How to edit or remove the form title / header? =
+= Q: How do I edit or remove the form title / header? =
 
-A: Into the form builder in the administration area, click the "Form Settings" tab. That area is for editing the form title and header text.
-
-It can be used also for different alignment of the field labels.
+A: In the form builder within the administration area, click the **"Form Settings"** tab. That area allows you to edit the form title and header text, as well as choose different alignments for the field labels.
 
 = Q: Can I align the form horizontally in two or more columns? =
 
-A: Into the form editor click a field and into its settings there is one field named "Add Css Layout Keywords". Into that field you can put the name of a CSS class that will be applied to the field.
+A: In the form editor, click a field and locate the setting named **"Add Css Layout Keywords"**. In that field, enter the name of a CSS class that will be applied to the field.
 
-There are some pre-defined CSS classes to use align two, three or four fields into the same line. The CSS classes are named:
+There are predefined CSS classes to align two, three, or four fields on the same line:
 
     column2
     column3
     column4
 
-For example if you want to put two fields into the same horizontal line then specify for both fields the class name "column2".
+For example, if you want to place two fields on the same horizontal line, specify the class name `column2` for both fields.
 
-= Q: What means each field in the contact form settings area? =
+= Q: What does each field in the contact form settings area mean? =
 
-A: For each contact form you will be able to edit the following settings:
+A: For each contact form, you can edit the following settings:
 
 **Form Processing / Email Settings:**
 
-* **Send email "From":** Indicate if the email will be sent from a fixed email address or from the email address entered by the customer. This is explained in more detail in the "Other notes" tab.
-* **"from" email:** The email used as from in the notifications (for fixed "from" addresses).
-* **Destination emails (comma separated):** List of administrators that will receive the email notification.
-* **Email subject:** Subject of the notification email sent after completing the payment.
-* **Include additional information?:** Optional information about the user IP and browser.
-* **Thank you page (after sending the message):** After the completing the payment the user may go back to a page into your website (usually a "thank you" page). Type the page address into this field.
-* **Email format?:** Select if the email will be sent as plain-text or HTML-formatted.
-* **Message:** Content of the notification email that you will receive after each submission of the contact form. Keep the tag <%INFO%>, it will be replaced automatically with the form data send by the user.
+* **Send email "From":** Indicates whether the email will be sent from a fixed email address or from the email address entered by the customer. This is explained in more detail in the "Other Notes" section.
+* **"From" email:** The email address used as the "From" address in notifications (when using a fixed "From" address).
+* **Destination emails (comma separated):** List of administrators who will receive the email notification.
+* **Email subject:** Subject of the notification email sent after form submission.
+* **Include additional information?:** Optional information about the user's IP address and browser.
+* **Thank you page (after sending the message):** After submitting the form, the user can be redirected to a page on your website (usually a "Thank You" page). Enter the page URL in this field.
+* **Email format?:** Select whether the email will be sent as plain text or HTML-formatted.
+* **Message:** Content of the notification email that you will receive after each submission of the contact form. Keep the tag `<%INFO%>`, which will be replaced automatically with the form data sent by the user.
 
-**Form Builder:** The drag and drop contact form builder. It's explained in detail in the "Other notes" tab.
+**Form Builder:** The drag-and-drop contact form builder. It is explained in detail in the "Other Notes" section.
 
-**Submit button:** To specify the label of the contact form submit button (no need to add it from the visual contact form builder). Contains also other settings and instructions for further customizations to the contact form submit button and contact form CSS styles.
+**Submit Button:** Specify the label of the contact form submit button (no need to add it manually from the visual contact form builder). Also contains settings and instructions for further customizing the submit button and form CSS styles.
 
-**Validation Settings:** This area contains the "texts" used for the contact form validations. You can easily translate them to other languages.
+**Validation Settings:** Contains the text strings used for contact form validations. You can easily translate them into other languages.
 
 **Email Copy to User:**
 
-* **Send confirmation/thank you message to user?:** Select if you want to sent the "confirmation/thank you" message to the user.
-* **Email field on the form:** Select here the field that contains the user's email on the contact form.
-* **Email subject:** Subject of the email sent to the user after payment
-* **Email format?:** Select if the email will be sent as plain-text or HTML-formatted.
-* **Message:** Content of the email sent to the user after payment. The tag <%INFO%> will be replaced by the information sent using the contact form, if needed.
+* **Send confirmation/thank you message to user?:** Select whether you want to send a confirmation/thank-you message to the user.
+* **Email field on the form:** Select the field that contains the user's email address on the contact form.
+* **Email subject:** Subject of the confirmation email sent to the user.
+* **Email format?:** Select whether the email will be sent as plain text or HTML-formatted.
+* **Message:** Content of the confirmation email sent to the user. The tag `<%INFO%>` will be replaced by the information submitted through the contact form.
 
 **Captcha Verification:**
 
-* **Use Captcha Verification?:** Select if the captcha image will be used in the contact form to prevent spam.
+* **Use Captcha Verification?:** Select whether a captcha image will be used on the contact form to prevent spam.
 * **Width:** Width of the captcha image.
 * **Height:** Height of the captcha image.
 * **Chars:** How many characters will appear in the captcha image.
-* **Min font size:** Minimum size used for the font (randomized).
-* **Max font size:** Maximum size used for the font (randomized).
+* **Min font size:** Minimum font size used (randomized).
+* **Max font size:** Maximum font size used (randomized).
 * **Preview:** Preview for checking how the captcha image will look.
-* **Noise:** Amount of noise to make it stronger.
-* **Noise Length:** Length of the noise to modify its look.
+* **Noise:** Amount of noise to make the captcha stronger.
+* **Noise Length:** Length of the noise lines to modify its appearance.
 * **Background:** Background color.
 * **Border:** Border color.
-* **Font:** Base font used to render the text. Four options already included.
+* **Font:** Base font used to render the text (four options included).
 
-**Automatic Reports. Send submissions in CSV format via email:** This area contains many settings to automatically send reports every the specified period of time containing the data of all the contact forms submitted during that period of time. The report settings are explained more in detail in the tab "Other Notes" (see "Customizing the automatic email reports"). Note: All the submissions are stored into the contact form database, so can be easily recovered when needed.
+**Automatic Reports (Send submissions in CSV format via email):** Contains settings to automatically send reports at a specified interval containing the data of all contact forms submitted during that period. Report settings are explained in detail under "Other Notes" (see "Customizing the automatic email reports"). Note: All submissions are stored in the contact form database, so they can be easily recovered when needed.
 
 = Q: Can I get the URL of the page where the form was displayed before submission? =
 
-A: Yes, you can add the tag <%referrer%> to the email content and that tag will be replaced with the address of the page where the form was displayed and submitted.
+A: Yes, you can add the tag `<%referrer%>` to the email content, and it will be replaced with the URL of the page where the form was displayed and submitted.
 
 = Q: How can I apply CSS styles to the contact form fields? =
 
-A: To modify the **whole styles of the contact form fields and labels**, add the needed styles into the "Customization area >> Add Custom Styles" (at the bottom of the page that contains the list of forms)
+A: To modify the **overall styles of the contact form fields and labels**, add the needed styles in the **"Customization area > Add Custom Styles"** (at the bottom of the page that contains the list of forms):
 
-* **Change the styles of all the field labels:**
+* **Change the styles of all field labels:**
 
         #fbuilder, #fbuilder label, #fbuilder span {
         color: #00f;
         }
 
-* **Change the styles of all the input and textarea fields:**
+* **Change the styles of all input and textarea fields:**
 
         #fbuilder input[type=text], #fbuilder textarea, #fbuilder select {
         border: 2px solid #00f;
@@ -254,22 +249,19 @@ A: To modify the **whole styles of the contact form fields and labels**, add the
         font-weight: bold;
         }
 
-* **Change the "contact form title" and "header description":**
+* **Change the contact form title and header description:**
 
         #fbuilder .fform h1 {font-size:32px;}
         #fbuilder .fform span {font-size:16px;}
 
-**On the other hand to modify only a specific field into the contact form:**
+**To modify only a specific field in the contact form:**
 
-* **Step #1:** Into the contact form builder, click a field to edit its details, there is a setting there named "Add CSS Layout Keywords".
+* **Step #1:** In the contact form builder, click a field to edit its details and find the setting named **"Add CSS Layout Keywords"**.
+* **Step #2:** Add a class name into that field so the style specified in the CSS class will be applied to that field.
+* **Step #3 (Note):** Don't add raw CSS rules directly in the form builder—enter only the name of a CSS class.
+* **Step #4:** Place the CSS class definition either into the **"Customization area > Add Custom Styles"** section, your theme's CSS file, or `wp-content/plugins/contact-form-to-email/css/stylepublic.css`.
 
-* **Step #2:** You can add a class name into that field, so the style specified into the CSS class will be applied to that field.
-
-* **Step #3 (Note):** Don't add style rules directly there in the contact form builder but the name of a CSS class.
-
-* **Step #4:** You can place the CSS class either into the CSS file of your template or into the file "wp-content/plugins/contact-form-to-email/css/stylepublic.css" located into the Contact Form to Email plugin's folder.
-
-**Examples:** Add a class named "specialclass" into the setting "Add CSS Layout Keywords" and add one of these CSS rules into the mentioned file: 
+**Examples:** Add a class named `specialclass` into the setting **"Add CSS Layout Keywords"** and add one of these CSS rules: 
 
 * For changing the field label:
 
@@ -279,108 +271,108 @@ A: To modify the **whole styles of the contact form fields and labels**, add the
 
 * For changing the input or textarea of the field:
 
-        .specialclass input[type=text],.specialclass textarea,.specialclass select {
+        .specialclass input[type=text], .specialclass textarea, .specialclass select {
         border: 2px solid #00f;
         }
 
-To get the modifications shown into the public contact form you may have to refresh the page twice or clear the browser cache to be sure that the old CSS styles aren't still being shown from the cache.
-
-More info at add the needed styles into the "Customization area >> Add Custom Styles" (at the bottom of the page that contains the list of calendars)
+To see the modifications on the public contact form, you may need to refresh the page or clear the browser cache so old CSS styles aren't loaded from cache.
 
 = Q: Are the forms GDPR compliant? =
 
-A: In all plugin versions you can turn off IP tracking to avoid saving that user info and an "accept terms" / "accept GDPR" field is available.
+A: Yes. In all plugin versions, you can turn off IP tracking to avoid saving user IP data, and an "Accept terms / GDPR" field is available.
 
 
 == Other Notes ==
 
-**Opening the contact form messages in Excel:** Go either to the "Reports" or "Messages" section. There is a button labeled "Export to CSV". CSV files can be opened in Excel, just double-click the downloaded CSV file, it will contain the selected contact form submissions, one per line.
+**Replying to contact form messages with AI:** Go to the **"Messages"** section and click the **"Reply"** button next to any submission. A modal window will open with the recipient's email address and original message pre-loaded. You can optionally enter brief instructions in the **AI Assistant Instructions** box and click **Generate with AI** to automatically compose a response without needing an API key, then click **Send Reply**.
 
-**Deleting a contact form message:** Go to the "Messages" section and use the button labeled "Delete" for the contact form message you want to delete. Each row in that list is a contact form submission.
+**Opening the contact form messages in Excel:** Go to either the "Reports" or "Messages" section and click the button labeled **"Export to CSV"**. CSV files can be opened in Excel—just double-click the downloaded CSV file, and it will display the selected contact form submissions, one per line.
 
-**Get the contact form email from the user:** The email used as from is a fixed email specified on the contact form settings, this helps to prevent be classified as spam, however when you hit "reply" over the received email, the user's email address will appear allow you to easily reply the contact form messages. The header "Reply-to" is used for this purpose.
+**Deleting a contact form message:** Go to the "Messages" section and use the **"Delete"** button for the contact form message you want to delete. Each row in that list represents a contact form submission.
 
-**Customizing the captcha image:** The captcha image used in the contact form is 100% implemented into the plugin, this way you don't need to rely on third party services/servers. In addition to the settings for customizing the captcha design you can also replace the font files located into the folder "contact-form-to-email/captcha/". The fonts are used as base for rendering the captcha on the contact form.
+**Getting the contact form email from the user:** The "From" address used is a fixed email address specified in the contact form settings, which helps prevent emails from being classified as spam. However, when you click "Reply" in your email client, the user's email address will appear automatically as the recipient because the `Reply-To` header is set for this purpose.
 
-**Contact form email format:** The notifications emails sent from the contact form can be either plain-text emails or HTML emails. Plain text emails are preferred in most cases since are easier to edit and pass the anti-spam filters with more probability.
+**Customizing the captcha image:** The captcha image used in the contact form is 100% implemented inside the plugin, so you don't need to rely on third-party services or servers. In addition to the settings for customizing the captcha design, you can also replace the font files located in the `contact-form-to-email/captcha/` folder.
 
-**Contact form Clone button:** The clone button duplicates a complete contact form with its settings. The contact form messages / emails and statistics aren't duplicated.
+**Contact form email format:** Notification emails sent from the contact form can be either plain-text or HTML emails. Plain-text emails are preferred in most cases since they are easier to edit and are more likely to pass anti-spam filters.
+
+**Contact form Clone button:** The Clone button duplicates a complete contact form along with its settings. The contact form messages/emails and statistics are not duplicated.
 
 = Custom contact form submit button =  
 
-There is a settings section info each form that allows to specify the label of the submit button. 
+There is a settings section in each form that allows you to specify the label of the submit button. 
 
-The class="pbSubmit" can be used to modify the button styles. 
+The `class="pbSubmit"` selector can be used to modify the button styles. 
 
-The styles can be applied into any of the CSS files of your theme or add the needed styles into the "Contact Form to Email plugin >> Customization area >> Add Custom Styles" (at the bottom of the page that contains the list of forms) 
+The styles can be applied in any of the CSS files of your theme or added in **"Contact Form to Email > Customization area > Add Custom Styles"** (at the bottom of the page that contains the list of forms).
 
-For further modifications the submit button is located at the end of the file "cp-public-int.inc.php".
+For further modifications, the submit button is located at the end of the file `cp-public-int.inc.php`.
 
-For general CSS styles modifications to the form and samples check this FAQ entry: https://form2email.dwbooster.com/faq#q82
+For general CSS style modifications and examples, check this FAQ entry: https://form2email.dwbooster.com/faq#q82
 
 
 = Customizing the automatic email reports =  
 
-The settings for the email reports (both the global and per form reports) include the following configuration fields:
+The settings for the email reports (both global and per-form reports) include the following configuration fields:
 
-* **Enable Reports?:** Option for enabling / disabling the reports.
-* **Send report every:** Indicate every how many days the reports will be sent.
-* **Send after this hour (server time):** Approximate time at which the reports will be sent. This time is based on the server time. Some activity is needed on the website for sending the reports. You can setup a cron for a more exact delivery time.
-* **Send email from:** The "from" email used for the reports. Avoid @aol.com and @hotmail.com "from" addresses to skip the anti-spam filters.
-* **Send to email(s):** The list of emails (comma separated) that will receive the reports.
-* **Email subject:** Subject of the email that will be sent with the Contact Form to Email reports.
-* **Email format?:** Format of the email that will be sent with the Contact Form to Email reports. Can be HTML or Plain Text. In most cases plain text is easier to setup and has less problems with anti-spam services.
-* **Email Text (CSV file will be attached):** Content of the email that will contain the Contact Form to Email reports. The reports will be attached in CSV format into the email.
+* **Enable Reports?:** Option for enabling or disabling the reports.
+* **Send report every:** Indicate how often (in days) the reports will be sent.
+* **Send after this hour (server time):** Approximate time at which the reports will be sent, based on server time. Some site activity is needed to trigger report delivery, or you can set up a cron job for exact delivery timing.
+* **Send email from:** The "From" email address used for the reports. Avoid `@aol.com` and `@hotmail.com` "From" addresses to prevent anti-spam filtering issues.
+* **Send to email(s):** The list of email addresses (comma-separated) that will receive the reports.
+* **Email subject:** Subject of the email sent with the Contact Form to Email reports.
+* **Email format?:** Format of the email sent with the reports (HTML or Plain Text). In most cases, plain text is easier to set up and encounters fewer issues with anti-spam services.
+* **Email Text (CSV file will be attached):** Content of the email that will contain the Contact Form to Email reports. The reports will be attached in CSV format.
 
 = The contact form database =  
 
-The messages received via the contact form are stored into the WordPress contact form database table "wp_cftemail_messages". You can export that data in form of automatic email reports or in CSV/Excel format from the messages list area. If needed you can also query that table directly for further processing of the contact form data.
+The messages received via the contact form are stored in the WordPress database table `wp_cftemail_messages`. You can export that data as automatic email reports or in CSV/Excel format from the messages list area. If needed, you can also query that table directly for further processing of the contact form data.
 
 = Importing messages =  
 
-There is an option to import messages into the Contact Form to Email plugin. That option is located below the messages list and is labeled "Import CSV".
+There is an option to import messages into the Contact Form to Email plugin, located below the messages list and labeled **"Import CSV"**.
 
-The messages can be imported in a comma separated CSV file. One record per line, one field per column. Don't use a header row with the field names.
+Messages can be imported from a comma-separated CSV file: one record per line, one field per column. **Do not use a header row with the field names.**
 
-The first 3 columns into the CSV file are the time, IP address and email address, if you don't have this information then leave the first three columns empty. After those initial columns the fields (columns) must appear in the same order than in the form.
+The first 3 columns in the CSV file are the **time, IP address, and email address**. If you don't have this information, leave the first three columns empty. After those initial columns, the fields (columns) must appear in the same order as in the form.
 
 Sample format for the CSV file:
 
     2013-04-21 18:50:00, 192.168.1.12, john@sample.com, "john@sample.com", "sample subject", "sample message"
     2013-05-16 20:49:00, 192.168.1.24, jane.smith@sample.com, "jane.smith@sample.com", "other subject", "other message"
 
-= From address used for the emails =  
+= "From" address used for the emails =  
 
-Into the "Form Processing / Email Settings" section the first settings field is named "Send email "From" and has the following options:
+In the **"Form Processing / Email Settings"** section, the first setting is named **Send email "From"** and has the following options:
 
-* **From fixed email address indicated below - Recommended option:**  If you select "from fixed..." the customer email address will appear in the "to" address when you hit "reply", this is the recommended setting to avoid mail server restrictions.
+* **From fixed email address indicated below - Recommended option:** If you select "From fixed...", the customer's email address will appear in the "To" address when you hit "Reply". This is the recommended setting to avoid mail server restrictions.
 
-* **From the email address indicated by the customer:** If you select "from customer email" then the customer email will appear also visually when you receive the email, but this isn't supported by all hosting services, so this option isn't recommended in most cases.
+* **From the email address indicated by the customer:** If you select "From customer email", the customer's email will appear visually as the sender when you receive the email, but this is not supported by all hosting providers and can trigger spam filters, so it is not recommended in most cases.
 
 = The drag and drop contact form builder =  
 
-The Form Builder lets you to add/edit/remove fields into the contact form and also to specify the validation rules for your contact form (required fields, email fields, etc...). 
+The Form Builder lets you add, edit, and remove fields in the contact form and specify validation rules (required fields, email fields, etc.). 
 
-The following field types are currently available in the version published at this WordPress directory:
+The following field types are currently available in the version published in the WordPress directory:
 
 * **Single Line Text:** Classic one-line text input.
-* **Email:** This field validates that the email address has a valid format.
-* **Paragraph Text:** Classic multi-line (textarea) text input.
+* **Email:** Validates that the email address has a valid format.
+* **Paragraph Text:** Classic multi-line (`textarea`) text input.
 
-In other versions of the plugin the following field are also available: Numeric field with specific validations, Date-picker, Checkboxes, Multiple Choice Radio buttons, Dropdown / Select, Upload file fields, Password, Phone with specific validations, static texts, section breaks and page breaks for multi-page contact forms.
+In other versions of the plugin, the following fields are also available: Numeric field with specific validations, Date-picker, Checkboxes, Multiple Choice Radio buttons, Dropdown / Select, Upload file fields, Password, Phone with specific validations, static texts, section breaks, and page breaks for multi-page contact forms.
 
 **Other features in the contact form builder:**
 
- * **Equal fields validation:** Use it for example to confirm if the email or text typed in two different fields are the same. This is valid for "Single Line Text" and "Email" fields.
+ * **Equal fields validation:** Use it, for example, to confirm that the email or text typed in two different fields is identical. Valid for "Single Line Text" and "Email" fields.
 
- * **Dependent fields:** Use this feature for show/hide fields (any field type) based in the selection made on other fields (checkboxes, radiobuttons or select/drop-down fields). This feature isn't fully available in this version since the related fields aren't included.
+ * **Dependent fields:** Use this feature to show/hide fields (any field type) based on the selection made in other fields (checkboxes, radio buttons, or select/drop-down fields). This feature isn't fully available in this version since the related selection fields aren't included.
 
 == Screenshots ==
 
 1. Adding fields to the contact form
 2. Editing fields from the contact form
-3. contact form processing settings
-4. contact form validation settings
+3. Contact form processing settings
+4. Contact form validation settings
 5. Inserting a contact form into a page
 6. Built-in captcha image anti-spam protection
 7. Form builder
@@ -388,8 +380,13 @@ In other versions of the plugin the following field are also available: Numeric 
 
 == Changelog ==
 
+= 1.3.71 =
+* Added direct email reply feature in the messages/bookings list.
+* Added free, keyless AI Assistant to automatically generate email replies from the messages list.
+* Improved messages list table layout, email auto-detection, and modal styling.
+
 = 1.3.70 =
-* Interface updates and stronger captcha verification
+* Interface updates and stronger captcha verification. Thanks to Harry Nguyen for responsibly reporting the issue.
 
 = 1.3.69 =
 * Stronger sanitization
@@ -512,7 +509,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Misc improvements
 
 = 1.3.29 =
-* Accesibility update
+* Accessibility update
 
 = 1.3.28 =
 * Compatibility with Elementor
@@ -603,7 +600,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Fixed email delivery bug
 
 = 1.2.97 =
-* Compatiblity updates
+* Compatibility updates
 
 = 1.2.96 =
 * Compatible with WordPress 5.3
@@ -621,7 +618,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Code improvements
 
 = 1.2.91 =
-* Allowed better email formating and misc improvements
+* Allowed better email formatting and misc improvements
 
 = 1.2.90 =
 * Code improvements
@@ -658,7 +655,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Better auto-config and easier publishing process
 
 = 1.2.79 =
-* Fixed Gutemberg editor conflict
+* Fixed Gutenberg editor conflict
 
 = 1.2.78 =
 * Major interface update and improvements
@@ -676,7 +673,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Removed empty spaces/line breaks causing script conflicts 
 
 = 1.2.72 =
-* New Gutemberg Block
+* New Gutenberg Block
 
 = 1.2.71 =
 * Fixes to form builder area
@@ -712,7 +709,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Interface and stats section improvements
 
 = 1.2.60 =
-* Gutemberg integration update
+* Gutenberg integration update
 
 = 1.2.59 =
 * Fixed magic quotes issue
@@ -742,7 +739,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Fixed bug in multisite installations 
 
 = 1.2.50 =
-* Database creating encoding fix 
+* Database creation encoding fix 
 
 = 1.2.49 =
 * Email reply-to header fix
@@ -881,7 +878,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Improvements to scripts loading
 
 = 1.1.97 =
-* Removed used of deprecated mysql_ functions
+* Removed use of deprecated mysql_ functions
 
 = 1.1.96 =
 * Tested and compatible with WordPress 4.8
@@ -909,7 +906,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Optional feedback option added
 
 = 1.1.88 =
-* Fixed XSS vulneravility
+* Fixed XSS vulnerability
 
 = 1.1.87 =
 * Fix to the captcha align in the form builder
@@ -987,7 +984,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Database improvements
 
 = 1.1.62 =
-* Fixed database error on IP v6 networks
+* Fixed database error on IPv6 networks
 
 = 1.1.61 =
 * Improved support tracking
@@ -1029,10 +1026,10 @@ In other versions of the plugin the following field are also available: Numeric 
 * Compatible with WP 4.6
 
 = 1.1.48 =
-*  Fixed XSS issue (Thank you to Burak Kelebek for the report)
+* Fixed XSS issue (Thank you to Burak Kelebek for the report)
 
 = 1.1.47 =
-*  Modified admin addr
+* Modified admin addr
 
 = 1.1.46 =         
 * Fix on email tags
@@ -1059,13 +1056,13 @@ In other versions of the plugin the following field are also available: Numeric 
 * Removed old versions of Contact Form to Email
 
 = 1.1.38 =
-* Removed unneeded tag from public from
+* Removed unneeded tag from public form
 
 = 1.1.37 =
-* Using plugins_loaded instead init
+* Using plugins_loaded instead of init
 
 = 1.1.35 =
-* Fixed bug in throubleshoot area
+* Fixed bug in troubleshoot area
 
 = 1.1.34 =
 * jQuery deprecated functions replaced
@@ -1095,7 +1092,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Updated API URLs
 
 = 1.1.25 =
-* Shortcode paramters sanitization
+* Shortcode parameters sanitization
 
 = 1.1.24 =
 * Fixed PHP session issues
@@ -1153,7 +1150,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Update to the h2-h1 tags in the admin interface
 * Fixed bug with the tabs
 * Fixed initialization bug in reports
-* Fixed typo in dutch language
+* Fixed typo in Dutch language
 * Removed unneeded data from the post process
 
 = 1.1.6 =
@@ -1181,7 +1178,7 @@ In other versions of the plugin the following field are also available: Numeric 
 * Compatible with the latest WP versions
 * Improved translation code, compatible with the latest WP versions
 * New translations
-* Auto-detection and auto-solution for captcha image issues in servers with problem with the PHP sessions configuration
+* Auto-detection and auto-solution for captcha image issues in servers with problems in the PHP sessions configuration
 * Fixed warning that appeared with PHP safe mode restrictions 
 * Sanitized GET parameters used in queries
 
@@ -1193,9 +1190,9 @@ In other versions of the plugin the following field are also available: Numeric 
 * Fixed conflict of the captcha image with some third party plugins
 * Fixed bug in pagination links
 * New feature for adding submission number into the emails
-* Fixed bug with back slashes on submissions
+* Fixed bug with backslashes on submissions
 
 == Upgrade Notice ==
 
-= 1.3.70 =
-* Interface updates and stronger captcha verification
+= 1.3.71 =
+* New direct email reply feature with a built-in, free AI Assistant (no API key required) and improved messages list interface.

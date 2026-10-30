@@ -162,54 +162,136 @@ $nonce = wp_create_nonce( 'cfte_message_actions_plist' );
 	<div class="clear"></div>
 </div>
 
+<style>
+/* Clean up Filter Bar alignment */
+.cfte-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+.cfte-filter-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.cfte-filter-actions {
+    margin-left: auto;
+    display: inline-flex;
+    gap: 8px;
+}
+
+/* Fix Table Column Proportions & Row Spacing */
+.cfte-messages-table {
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+.cfte-messages-table th, 
+.cfte-messages-table td {
+    vertical-align: middle !important;
+    padding: 12px 10px !important;
+}
+.cfte-msg-content {
+    line-height: 1.5;
+    color: #2c3338;
+}
+.cfte-replied-badge {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 8px;
+    background: #edfaef;
+    border-left: 3px solid #00a32a;
+    color: #1e4620;
+    font-size: 12px;
+    border-radius: 2px;
+}
+
+/* Fix Action Buttons Layout */
+.cfte-action-buttons {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+}
+.cfte-action-buttons .button {
+    margin: 0 !important;
+    padding: 4px 12px !important;
+    height: auto !important;
+    line-height: 1.4 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.cfte-btn-delete {
+    color: #d63638 !important;
+    border-color: #d63638 !important;
+}
+.cfte-btn-delete:hover {
+    background: #d63638 !important;
+    color: #fff !important;
+}
+</style>
+
 <div class="ahb-section-container">
 	<div class="ahb-section">
-<form action="admin.php" method="get">
- <input type="hidden" name="page" value="<?php echo esc_attr($this->menu_parameter); ?>" />
- <input type="hidden" name="cal" value="<?php echo esc_attr($this->item); ?>" />
- <input type="hidden" name="list" value="1" />
- <nobr>Search for: <input autocomplete="off" type="text" name="search" value="<?php echo esc_attr( (!empty($_GET["search"]) ? $_GET["search"] : '') ); ?>" /> &nbsp; &nbsp; &nbsp;</nobr> 
- <nobr>From: <input autocomplete="off" type="text" id="dfrom" name="dfrom" style="width:100px;" value="<?php echo esc_attr(  (!empty($_GET["dfrom"]) ? $_GET["dfrom"] : '' ) ); ?>" /><?php cfte_get_time_field('tfrom');?>
- &nbsp; &nbsp; &nbsp; </nobr>
- <nobr>To: <input type="text" id="dto" name="dto" value="<?php echo esc_attr( (!empty($_GET["dto"]) ? $_GET["dto"] : '') ); ?>" /><?php esc_html(cfte_get_time_field('tto')); ?>
- &nbsp; &nbsp; &nbsp; </nobr>
- <nobr>Item: <select id="cal" name="cal" style="vertical-align:baseline;height:auto;"> 
-          <option value="-1">[All Items]</option>
-   <?php
-    $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items );                                                                     
-    foreach ($myrows as $item)  
-         echo '<option value="'.$item->id.'"'.(intval($item->id)==intval($this->item)?" selected":"").'>'.esc_html($item->form_name).'</option>'; 
-   ?>
-    </select></nobr>
- <nobr> 
-    <input class="button" type="submit" name="<?php echo $this->prefix; ?>_csv" value="Export to CSV"  style="margin-left:10px;float:right;"/>
-    <input class="button-primary button" type="submit" name="ds" value="Filter"  style="float:right;" />
- </nobr>
-</form>
- <div class="clearer"></div>
+        <form action="admin.php" method="get" class="cfte-filter-bar">
+            <input type="hidden" name="page" value="<?php echo esc_attr($this->menu_parameter); ?>" />
+            <input type="hidden" name="cal" value="<?php echo esc_attr($this->item); ?>" />
+            <input type="hidden" name="list" value="1" />
+
+            <div class="cfte-filter-group">
+                <label>Search for:</label>
+                <input autocomplete="off" type="text" name="search" style="width:160px;" value="<?php echo esc_attr((!empty($_GET["search"]) ? $_GET["search"] : '')); ?>" />
+            </div>
+
+            <div class="cfte-filter-group">
+                <label>From:</label>
+                <input autocomplete="off" type="text" id="dfrom" name="dfrom" style="width:110px;" placeholder="YYYY-MM-DD" value="<?php echo esc_attr((!empty($_GET["dfrom"]) ? $_GET["dfrom"] : '')); ?>" />
+                <?php cfte_get_time_field('tfrom'); ?>
+            </div>
+
+            <div class="cfte-filter-group">
+                <label>To:</label>
+                <input autocomplete="off" type="text" id="dto" name="dto" style="width:110px;" placeholder="YYYY-MM-DD" value="<?php echo esc_attr((!empty($_GET["dto"]) ? $_GET["dto"] : '')); ?>" />
+                <?php cfte_get_time_field('tto'); ?>
+            </div>
+
+            <div class="cfte-filter-group">
+                <label>Item:</label>
+                <select id="cal" name="cal" style="vertical-align:baseline;height:auto;">
+                    <option value="-1">[All Items]</option>
+                    <?php
+                    $myrows = $wpdb->get_results("SELECT * FROM " . $wpdb->prefix . $this->table_items);
+                    foreach ($myrows as $item)
+                        echo '<option value="' . $item->id . '"' . (intval($item->id) == intval($this->item) ? " selected" : "") . '>' . esc_html($item->form_name) . '</option>';
+                    ?>
+                </select>
+            </div>
+
+            <div class="cfte-filter-actions">
+                <input class="button-primary button" type="submit" name="ds" value="Filter" />
+                <input class="button" type="submit" name="<?php echo $this->prefix; ?>_csv" value="Export to CSV" />
+            </div>
+        </form>
 	</div>
 </div>
 
-<br />
-                             
 <?php
-
-
-echo paginate_links(  array(    
-    'base'         => 'admin.php?page='.esc_attr($this->menu_parameter).'&cal='.intval($this->item).'&list=1%_%&dfrom='.urlencode((!empty($_GET["dfrom"]) ? $_GET["dfrom"] : '')).'&dto='.urlencode((!empty($_GET["dto"]) ? $_GET["dto"] : '')).'&search='.urlencode((!empty($_GET["search"]) ? $_GET["search"] : '')),
-    'format'       => '&p=%#%',
-    'total'        => $total_pages,
-    'current'      => $current_page,
-    'show_all'     => False,
-    'end_size'     => 1,
-    'mid_size'     => 2,
-    'prev_next'    => True,
-    'prev_text'    => __('&laquo; Previous','contact-form-to-email'),
-    'next_text'    => __('Next &raquo;','contact-form-to-email'),
-    'type'         => 'plain',
-    'add_args'     => False
-    ) );
-
+echo paginate_links(array(
+    'base'      => 'admin.php?page=' . esc_attr($this->menu_parameter) . '&cal=' . intval($this->item) . '&list=1%_%&dfrom=' . urlencode((!empty($_GET["dfrom"]) ? $_GET["dfrom"] : '')) . '&dto=' . urlencode((!empty($_GET["dto"]) ? $_GET["dto"] : '')) . '&search=' . urlencode((!empty($_GET["search"]) ? $_GET["search"] : '')),
+    'format'    => '&p=%#%',
+    'total'     => $total_pages,
+    'current'   => $current_page,
+    'show_all'  => False,
+    'end_size'  => 1,
+    'mid_size'  => 2,
+    'prev_next' => True,
+    'prev_text' => __('&laquo; Previous', 'contact-form-to-email'),
+    'next_text' => __('Next &raquo;', 'contact-form-to-email'),
+    'type'      => 'plain',
+    'add_args'  => False
+));
 ?>
 
 <div id="dex_printable_contents">
@@ -220,35 +302,61 @@ echo paginate_links(  array(
  <input type="hidden" name="delmark" value="1" />
  <input type="hidden" name="rsave" value="<?php echo esc_attr($nonce); ?>" />
  
-<table class=" widefat fixed pages"  cellspacing="0" width="100%">
-	<thead >
+<table class="widefat fixed pages cfte-messages-table" cellspacing="0" width="100%">
+	<thead>
 	<tr>
-	  <th width="30" class="cpnopr"><input type="checkbox" name="cpcontrolck" id="cpcontrolck" value="" onclick="cp_markall();"></th>
-	  <th style="padding-left:7px;font-weight:bold;width:120px;">Date</th>
-	  <th style="padding-left:7px;font-weight:bold;">Email</th>
-	  <th style="padding-left:7px;font-weight:bold;">Message</th>
-	  <th style="padding-left:7px;font-weight:bold;width:80px;"  nowrap class="cpnopr">Options</th>	
+	  <th style="width:35px;" class="cpnopr"><input type="checkbox" name="cpcontrolck" id="cpcontrolck" value="" onclick="cp_markall();"></th>
+	  <th style="width:140px; font-weight:bold;">Date</th>
+	  <th style="width:220px; font-weight:bold;">Email</th>
+	  <th style="width:auto; font-weight:bold;">Message</th>
+	  <th style="width:230px; font-weight:bold;" nowrap class="cpnopr">Options</th>	
 	</tr>
 	</thead>
 	<tbody id="the-list">
-	 <?php for ($i=($current_page-1)*$records_per_page; $i<$current_page*$records_per_page; $i++) if (isset($events[$i])) { ?>
-	  <tr class='<?php if (!($i%2)) { ?>alternate <?php } ?>author-self status-draft format-default iedit' valign="top">
-		<td width="1%"  class="cpnopr"><input type="checkbox" name="c<?php echo $i-($current_page-1)*$records_per_page; ?>" value="<?php echo $events[$i]->id; ?>" /></td>      
-		<td><?php echo substr($events[$i]->time,0,16); ?></td>
-		<td style="overflow:hidden"><?php echo esc_html($events[$i]->notifyto); ?></td>
-		<td  style="overflow:hidden"><?php  
-		        $data = $events[$i]->data;		        
-		        $posted_data = unserialize($events[$i]->posted_data);		        
-		        foreach ($posted_data as $item => $value)
-		            if (strpos($item,"_url") && $value != '')		         
-		            {
-		                $data = str_replace ($posted_data[str_replace("_url","",$item)],'<a href="'.$value.'" target="_blank">'.$posted_data[str_replace("_url","",$item)].'</a><br />',$data);  		                
-		            }    
-		        echo str_replace("\n","<br />",str_replace('<','&lt;',$data)); 
-		    ?></td>
+	 <?php for ($i = ($current_page - 1) * $records_per_page; $i < $current_page * $records_per_page; $i++) if (isset($events[$i])) { 
+            $data = $events[$i]->data;
+            $posted_data = unserialize($events[$i]->posted_data);
+
+            // Auto-detect email if notifyto is empty
+            $display_email = trim($events[$i]->notifyto);
+            if (empty($display_email) && preg_match('/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/', $data, $matches)) {
+                $display_email = $matches[0];
+            }
+     ?>
+	  <tr class='<?php if (!($i % 2)) { ?>alternate <?php } ?>author-self status-draft format-default iedit'>
+		<td class="cpnopr"><input type="checkbox" name="c<?php echo $i - ($current_page - 1) * $records_per_page; ?>" value="<?php echo $events[$i]->id; ?>" /></td>      
+		<td><?php echo esc_html(substr($events[$i]->time, 0, 16)); ?></td>
+		<td style="overflow:hidden; text-overflow:ellipsis;">
+            <?php if ($display_email) : ?>
+                <a href="mailto:<?php echo esc_attr($display_email); ?>"><?php echo esc_html($display_email); ?></a>
+            <?php else : ?>
+                <span style="color:#999;">—</span>
+            <?php endif; ?>
+        </td>
+		<td class="cfte-msg-content" style="overflow:hidden;">
+            <?php
+            if (is_array($posted_data)) {
+                foreach ($posted_data as $item => $value) {
+                    if (strpos($item, "_url") && $value != '') {
+                        $data = str_replace($posted_data[str_replace("_url", "", $item)], '<a href="' . esc_url($value) . '" target="_blank">' . esc_html($posted_data[str_replace("_url", "", $item)]) . '</a><br />', $data);
+                    }
+                }
+            }
+            // Collapse double line breaks into single clean line breaks
+            $clean_data = preg_replace("/(\r?\n){2,}/", "\n", trim($data));
+            echo nl2br(str_replace('<', '&lt;', $clean_data));
+            ?>
+        </td>
 		<td class="cpnopr">
-          <input class="button" type="button" name="caltoggle_<?php echo $events[$i]->id; ?>" value="Edit" onclick="cp_editItem(<?php echo $events[$i]->id; ?>);" />
-		  <input class="button" type="button" name="caldelete_<?php echo $events[$i]->id; ?>" value="Delete" onclick="cp_deleteMessageItem(<?php echo $events[$i]->id; ?>);" />                             
+          <div class="cfte-action-buttons">
+              <input class="button button-primary" type="button" value="Reply" 
+                     data-id="<?php echo esc_attr($events[$i]->id); ?>" 
+                     data-email="<?php echo esc_attr($display_email); ?>" 
+                     data-message="<?php echo esc_attr(trim($data)); ?>" 
+                     onclick="cp_openReplyModal(this);" />
+              <input class="button" type="button" name="caltoggle_<?php echo $events[$i]->id; ?>" value="Edit" onclick="cp_editItem(<?php echo $events[$i]->id; ?>);" />
+              <input class="button cfte-btn-delete" type="button" name="caldelete_<?php echo $events[$i]->id; ?>" value="Delete" onclick="cp_deleteMessageItem(<?php echo $events[$i]->id; ?>);" />
+          </div>
 		</td>
       </tr>
      <?php } ?>
@@ -312,6 +420,249 @@ echo paginate_links(  array(
                  });
  });
  
+</script>
+<?php $reply_nonce = wp_create_nonce('cfte_reply_nonce'); ?>
+
+<style>
+/* Modal Overlay & Box */
+#cfte-reply-modal {
+    display: none;
+    position: fixed;
+    z-index: 99999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    overflow-y: auto;
+}
+.cfte-modal-content {
+    background: #fff;
+    width: 90%;
+    max-width: 620px;
+    margin: 4% auto;
+    padding: 24px 28px;
+    border-radius: 8px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    box-sizing: border-box;
+}
+.cfte-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #dcdcde;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+}
+.cfte-modal-header h2 {
+    margin: 0 !important;
+    font-size: 18px;
+    color: #1d2327;
+}
+.cfte-modal-close {
+    background: none;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    color: #646970;
+    cursor: pointer;
+    padding: 0 4px;
+}
+.cfte-modal-close:hover {
+    color: #d63638;
+}
+
+/* Modal Fields */
+.cfte-modal-field {
+    margin-bottom: 14px;
+}
+.cfte-modal-field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #1d2327;
+}
+.cfte-modal-field input[type="email"],
+.cfte-modal-field input[type="text"],
+.cfte-modal-field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+/* AI Box */
+.cfte-ai-box {
+    background: #f0f6fc;
+    padding: 14px 16px;
+    border-left: 4px solid #2271b1;
+    border-radius: 4px;
+    margin-bottom: 16px;
+}
+.cfte-ai-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 8px;
+}
+.cfte-ai-row input[type="text"] {
+    flex: 1;
+    margin: 0 !important;
+    padding: 8px 10px;
+}
+
+/* Modal Buttons & Footer */
+#cfte-reply-modal .button {
+    float: none !important;
+    margin: 0 !important;
+    padding: 8px 18px !important;
+    height: auto !important;
+    line-height: 1.4 !important;
+    font-size: 13px !important;
+    border-radius: 4px !important;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.cfte-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #dcdcde;
+    clear: both;
+}
+#cfte-reply-status {
+    margin-right: auto;
+    font-weight: 600;
+}
+</style>
+
+<div id="cfte-reply-modal">
+    <div class="cfte-modal-content">
+        <div class="cfte-modal-header">
+            <h2>Reply to Booking / Message</h2>
+            <button type="button" class="cfte-modal-close" onclick="document.getElementById('cfte-reply-modal').style.display='none';">&times;</button>
+        </div>
+
+        <input type="hidden" id="cfte-reply-msg-id" value="" />
+        
+        <div class="cfte-modal-field">
+            <label for="cfte-reply-to">To:</label>
+            <input type="email" id="cfte-reply-to" />
+        </div>
+
+        <div class="cfte-modal-field">
+            <label for="cfte-reply-original">Original Submission:</label>
+            <textarea id="cfte-reply-original" rows="3" style="background:#f6f7f7;" readonly></textarea>
+        </div>
+
+        <div class="cfte-ai-box">
+            <label for="cfte-ai-instructions" style="font-weight:600; color:#1d2327;">✨ AI Assistant Instructions (optional):</label>
+            <div class="cfte-ai-row">
+                <input type="text" id="cfte-ai-instructions" placeholder="e.g., Confirm the booking for Tuesday at 10 AM and thank them" />
+                <button type="button" class="button" id="cfte-btn-ai" onclick="cp_generateAiReply();">✨ Generate with AI</button>
+            </div>
+        </div>
+
+        <div class="cfte-modal-field">
+            <label for="cfte-reply-subject">Subject:</label>
+            <input type="text" id="cfte-reply-subject" value="Re: <?php echo esc_attr($this->get_option('fp_subject', CP_CFEMAIL_DEFAULT_fp_subject)); ?>" />
+        </div>
+
+        <div class="cfte-modal-field">
+            <label for="cfte-reply-body">Your Reply:</label>
+            <textarea id="cfte-reply-body" rows="6"></textarea>
+        </div>
+
+        <div class="cfte-modal-footer">
+            <span id="cfte-reply-status"></span>
+            <button type="button" class="button" onclick="document.getElementById('cfte-reply-modal').style.display='none';">Cancel</button>
+            <button type="button" class="button button-primary" id="cfte-btn-send" onclick="cp_sendReplyEmail();">Send Reply</button>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+function cp_openReplyModal(btn) {
+    document.getElementById('cfte-reply-msg-id').value = btn.getAttribute('data-id');
+    document.getElementById('cfte-reply-to').value = btn.getAttribute('data-email');
+    document.getElementById('cfte-reply-original').value = btn.getAttribute('data-message');
+    document.getElementById('cfte-reply-body').value = '';
+    document.getElementById('cfte-reply-status').innerText = '';
+    document.getElementById('cfte-reply-modal').style.display = 'block';
+}
+
+function cp_generateAiReply() {
+    var original = document.getElementById('cfte-reply-original').value;
+    var instructions = document.getElementById('cfte-ai-instructions').value;
+    var btn = document.getElementById('cfte-btn-ai');
+    var status = document.getElementById('cfte-reply-status');
+
+    btn.disabled = true;
+    btn.innerText = 'Generating...';
+    status.style.color = '#2271b1';
+    status.innerText = 'Contacting AI...';
+
+    $j.post(ajaxurl, {
+        action: 'cfte_generate_ai_reply',
+        nonce: '<?php echo esc_js($reply_nonce); ?>',
+        original_message: original,
+        instructions: instructions
+    }, function(response) {
+        btn.disabled = false;
+        btn.innerText = '✨ Generate with AI';
+        if (response.success) {
+            document.getElementById('cfte-reply-body').value = response.data.reply;
+            status.style.color = '#00a32a';
+            status.innerText = 'Draft generated!';
+        } else {
+            status.style.color = '#d63638';
+            status.innerText = response.data || 'Failed to generate reply.';
+        }
+    }).fail(function() {
+        btn.disabled = false;
+        btn.innerText = '✨ Generate with AI';
+        status.style.color = '#d63638';
+        status.innerText = 'Request failed.';
+    });
+}
+
+function cp_sendReplyEmail() {
+    var btn = document.getElementById('cfte-btn-send');
+    var status = document.getElementById('cfte-reply-status');
+
+    btn.disabled = true;
+    status.style.color = '#2271b1';
+    status.innerText = 'Sending...';
+
+    $j.post(ajaxurl, {
+        action: 'cfte_send_reply',
+        nonce: '<?php echo esc_js($reply_nonce); ?>',
+        message_id: document.getElementById('cfte-reply-msg-id').value,
+        to_email: document.getElementById('cfte-reply-to').value,
+        subject: document.getElementById('cfte-reply-subject').value,
+        reply_body: document.getElementById('cfte-reply-body').value
+    }, function(response) {
+        btn.disabled = false;
+        if (response.success) {
+            status.style.color = '#00a32a';
+            status.innerText = response.data;
+            setTimeout(function() {
+                location.reload();
+            }, 1000);
+        } else {
+            status.style.color = '#d63638';
+            status.innerText = response.data || 'Error sending email.';
+        }
+    }).fail(function() {
+        btn.disabled = false;
+        status.style.color = '#d63638';
+        status.innerText = 'Server error while sending.';
+    });
+}
 </script>
 <?php
 

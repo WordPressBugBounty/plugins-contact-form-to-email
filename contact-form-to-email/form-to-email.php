@@ -3,7 +3,7 @@
 Plugin Name: Contact Form Email
 Plugin URI: https://form2email.dwbooster.com/download
 Description: Contact form that sends the data to email and also to a database list and CSV file.
-Version: 1.3.70
+Version: 1.3.71
 Author: CodePeople
 Author URI: https://form2email.dwbooster.com
 Text Domain: contact-form-to-email
@@ -96,6 +96,9 @@ if ( is_admin() ) {
     add_action('enqueue_block_editor_assets', array($cp_cfte_plugin,'gutenberg_block') );
     add_action('wp_loaded', array($cp_cfte_plugin, 'data_management_loaded') );
     add_action('wp_ajax_run_email_diagnostic',  array($cp_cfte_plugin, 'handle_email_diagnostic_ajax') );
+
+    add_action('wp_ajax_cfte_generate_ai_reply', array($cp_cfte_plugin, 'handle_generate_ai_reply_ajax') );
+    add_action('wp_ajax_cfte_send_reply', array($cp_cfte_plugin, 'handle_send_reply_ajax') );
 } else {    
     add_shortcode( $cp_cfte_plugin->shorttag, array($cp_cfte_plugin, 'filter_content') );    
 }  
