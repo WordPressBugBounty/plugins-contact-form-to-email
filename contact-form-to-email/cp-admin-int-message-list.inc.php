@@ -421,7 +421,10 @@ echo paginate_links(array(
  });
  
 </script>
-<?php $reply_nonce = wp_create_nonce('cfte_reply_nonce'); ?>
+<?php
+$reply_nonce = wp_create_nonce('cfte_reply_nonce');
+$ai_reply_enabled = ( get_option( 'cfte_ai_reply_enabled', '0' ) === '1' );
+?>
 
 <style>
 /* Modal Overlay & Box */
@@ -492,13 +495,79 @@ echo paginate_links(array(
     box-sizing: border-box;
 }
 
-/* AI Box */
+/* AI Box & Toggle Switch */
 .cfte-ai-box {
     background: #f0f6fc;
     padding: 14px 16px;
     border-left: 4px solid #2271b1;
     border-radius: 4px;
     margin-bottom: 16px;
+}
+.cfte-ai-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+.cfte-ai-toggle-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1d2327;
+    cursor: pointer;
+    user-select: none;
+}
+.cfte-switch {
+    position: relative;
+    display: inline-block;
+    width: 38px;
+    height: 20px;
+}
+.cfte-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.cfte-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #8c8f94;
+    transition: .2s;
+    border-radius: 20px;
+}
+.cfte-slider:before {
+    position: absolute;
+    content: "";
+    height: 14px;
+    width: 14px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #fff;
+    transition: .2s;
+    border-radius: 50%;
+}
+.cfte-switch input:checked + .cfte-slider {
+    background-color: #2271b1;
+}
+.cfte-switch input:checked + .cfte-slider:before {
+    transform: translateX(18px);
+}
+.cfte-ai-notice {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #3c434a;
+}
+.cfte-ai-controls {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #d0e3f5;
 }
 .cfte-ai-row {
     display: flex;
@@ -560,10 +629,27 @@ echo paginate_links(array(
         </div>
 
         <div class="cfte-ai-box">
-            <label for="cfte-ai-instructions" style="font-weight:600; color:#1d2327;">✨ AI Assistant Instructions (optional):</label>
-            <div class="cfte-ai-row">
-                <input type="text" id="cfte-ai-instructions" placeholder="e.g., Confirm the booking for Tuesday at 10 AM and thank them" />
-                <button type="button" class="button" id="cfte-btn-ai" onclick="cp_generateAiReply();">✨ Generate with AI</button>
+            <div class="cfte-ai-header">
+                <strong style="color:#1d2327;">✨ AI Reply Assistant</strong>
+                <label class="cfte-ai-toggle-wrap" for="cfte-ai-toggle">
+                    <span id="cfte-ai-toggle-label"><?php echo $ai_reply_enabled ? 'On' : 'Off'; ?></span>
+                    <span class="cfte-switch">
+                        <input type="checkbox" id="cfte-ai-toggle" <?php checked( $ai_reply_enabled ); ?> onchange="cp_toggleAiAssistant(this);" />
+                        <span class="cfte-slider"></span>
+                    </span>
+                </label>
+            </div>
+
+            <p class="cfte-ai-notice">
+                Privacy Notice: When enabled, clicking "Generate with AI" sends your site name, the Original Submission shown above, and your instructions to the external AI service text.pollinations.ai to generate a draft reply.
+            </p>
+
+            <div id="cfte-ai-controls" class="cfte-ai-controls" style="<?php echo $ai_reply_enabled ? '' : 'display:none;'; ?>">
+                <label for="cfte-ai-instructions" style="font-weight:600; color:#1d2327; display:block;">AI Assistant Instructions (optional):</label>
+                <div class="cfte-ai-row">
+                    <input type="text" id="cfte-ai-instructions" placeholder="e.g., Confirm the booking for Tuesday at 10 AM and thank them" <?php disabled( ! $ai_reply_enabled ); ?> />
+                    <button type="button" class="button" id="cfte-btn-ai" onclick="cp_generateAiReply();" <?php disabled( ! $ai_reply_enabled ); ?>>✨ Generate with AI</button>
+                </div>
             </div>
         </div>
 
@@ -595,11 +681,57 @@ function cp_openReplyModal(btn) {
     document.getElementById('cfte-reply-modal').style.display = 'block';
 }
 
+function cp_toggleAiAssistant(checkbox) {
+    var enabled = checkbox.checked;
+    var controls = document.getElementById('cfte-ai-controls');
+    var label = document.getElementById('cfte-ai-toggle-label');
+    var input = document.getElementById('cfte-ai-instructions');
+    var btn = document.getElementById('cfte-btn-ai');
+    var status = document.getElementById('cfte-reply-status');
+
+    controls.style.display = enabled ? 'block' : 'none';
+    input.disabled = !enabled;
+    btn.disabled = !enabled;
+    label.innerText = enabled ? 'On' : 'Off';
+
+    $j.post(ajaxurl, {
+        action: 'cfte_toggle_ai_reply',
+        nonce: '<?php echo esc_js($reply_nonce); ?>',
+        enabled: enabled ? 1 : 0
+    }, function(response) {
+        if (!response || !response.success) {
+            checkbox.checked = !enabled;
+            controls.style.display = !enabled ? 'block' : 'none';
+            input.disabled = enabled;
+            btn.disabled = enabled;
+            label.innerText = !enabled ? 'On' : 'Off';
+            status.style.color = '#d63638';
+            status.innerText = (response && response.data) ? response.data : 'Could not save setting.';
+        }
+    }).fail(function() {
+        checkbox.checked = !enabled;
+        controls.style.display = !enabled ? 'block' : 'none';
+        input.disabled = enabled;
+        btn.disabled = enabled;
+        label.innerText = !enabled ? 'On' : 'Off';
+        status.style.color = '#d63638';
+        status.innerText = 'Request failed while saving AI preference.';
+    });
+}
+
 function cp_generateAiReply() {
+    var toggle = document.getElementById('cfte-ai-toggle');
+    var status = document.getElementById('cfte-reply-status');
+
+    if (!toggle || !toggle.checked) {
+        status.style.color = '#d63638';
+        status.innerText = 'Please enable the AI Reply Assistant first.';
+        return;
+    }
+
     var original = document.getElementById('cfte-reply-original').value;
     var instructions = document.getElementById('cfte-ai-instructions').value;
     var btn = document.getElementById('cfte-btn-ai');
-    var status = document.getElementById('cfte-reply-status');
 
     btn.disabled = true;
     btn.innerText = 'Generating...';

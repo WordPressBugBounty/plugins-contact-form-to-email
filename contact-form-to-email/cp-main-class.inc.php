@@ -213,7 +213,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
 
     public function plugins_loaded() {
-        load_plugin_textdomain( 'contact-form-to-email', false, dirname( plugin_basename( __FILE__ ) ) . '/languages/' );
+        load_plugin_textdomain( 'contact-form-to-email', false, dirname( plugin_basename( __FILE__ ) ) . '/languages/' );        
     }
 
 
@@ -1802,6 +1802,23 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
 
     /**
+     * AJAX Handler: Persist AI Reply Assistant Opt-In State (Off / On)
+     */
+    function handle_toggle_ai_reply_ajax() {
+        check_ajax_referer('cfte_reply_nonce', 'nonce');
+
+        if (!current_user_can('edit_pages')) {
+            wp_send_json_error('Unauthorized access.');
+        }
+
+        $enabled = (isset($_POST['enabled']) && intval($_POST['enabled']) === 1) ? '1' : '0';
+        update_option('cfte_ai_reply_enabled', $enabled);
+
+        wp_send_json_success(array('enabled' => ($enabled === '1')));
+    }
+
+
+    /**
      * AJAX Handler: Generate Reply with Free Keyless AI (Pollinations.ai)
      */
     function handle_generate_ai_reply_ajax() {
@@ -1811,8 +1828,14 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             wp_send_json_error('Unauthorized access.');
         }
 
+        if (get_option('cfte_ai_reply_enabled', '0') !== '1') {
+            wp_send_json_error('AI Reply Assistant is disabled. Please turn it on first.');
+        }
+
         $original_message = isset($_POST['original_message']) ? sanitize_textarea_field(wp_unslash($_POST['original_message'])) : '';
-        $instructions     = isset($_POST['instructions']) ? sanitize_text_field(wp_unslash($_POST['instructions'])) : 'Write a polite, helpful, and professional reply.';
+        $instructions     = isset($_POST['instructions']) && trim($_POST['instructions']) !== ''
+            ? sanitize_text_field(wp_unslash($_POST['instructions']))
+            : 'Write a polite, helpful, and professional reply.';
 
         if (empty($original_message)) {
             wp_send_json_error('Original message is empty.');
@@ -1849,6 +1872,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
         wp_send_json_success(array('reply' => trim($body)));
     }
+    
 
     /**
      * AJAX Handler: Send Email Reply & Log it in the Database
