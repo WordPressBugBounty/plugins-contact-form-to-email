@@ -4,7 +4,7 @@ Donate link: https://form2email.dwbooster.com/download
 Tags: contact form,contact,email,contact form database,ai
 Requires at least: 3.0.5
 Tested up to: 7.1
-Stable tag: 1.3.72
+Stable tag: 1.3.73
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -379,6 +379,9 @@ In other versions of the plugin, the following fields are also available: Numeri
 8. Elementor integration
 
 == Changelog ==
+
+= 1.3.73 =
+* Stronger permissions checking
 
 = 1.3.72 =
 * AI assistance improved
@@ -1197,5 +1200,5 @@ In other versions of the plugin, the following fields are also available: Numeri
 
 == Upgrade Notice ==
 
-= 1.3.72 =
-* AI assistance improved
+= 1.3.73 =
+* Stronger permissions checking

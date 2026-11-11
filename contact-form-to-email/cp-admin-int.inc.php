@@ -10,6 +10,10 @@ if ( !is_admin() )
     exit;
 }
 
+if ( ! current_user_can( 'edit_pages' ) ) {
+    wp_die( __('You do not have sufficient permissions to access this page.', 'contact-form-to-email') );
+}
+
 $nonce = wp_create_nonce( 'cfpoll_update_actions_post' );
 
 $this->item = intval($_GET["cal"]);

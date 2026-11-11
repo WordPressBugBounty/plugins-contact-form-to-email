@@ -511,13 +511,16 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     public function admin_menu() {
         add_options_page($this->plugin_name.' Options', $this->plugin_name, 'manage_options', $this->menu_parameter, array($this, 'settings_page') );
         add_menu_page( $this->plugin_name.' Options', $this->plugin_name, 'edit_pages', $this->menu_parameter, array($this, 'settings_page') );
+        
+        // Changed capability from 'read' to 'edit_pages' (or 'manage_options')
         if (class_exists('CP_REFTRACK_Plugin'))
-            add_submenu_page( $this->menu_parameter, 'Referral report', 'Referral report', 'read', $this->menu_parameter."_reftracking", array($this, 'settings_page') );
+            add_submenu_page( $this->menu_parameter, 'Referral report', 'Referral report', 'edit_pages', $this->menu_parameter."_reftracking", array($this, 'settings_page') );
         else
-            add_submenu_page( $this->menu_parameter, 'Add Referral tracking', 'Add Referral tracking', 'read', $this->menu_parameter."_reftracking", array($this, 'settings_page') );
-        add_submenu_page( $this->menu_parameter, 'Help: Online demo', 'Help: Online demo', 'read', $this->menu_parameter."_demo", array($this, 'settings_page') );
-        add_submenu_page( $this->menu_parameter, 'Help: Documentation', 'Help: Documentation', 'read', $this->menu_parameter."_docs", array($this, 'settings_page') );
-        add_submenu_page( $this->menu_parameter, 'Help: Free support', 'Help: Free support', 'read', $this->menu_parameter."_fsupport", array($this, 'settings_page') );
+            add_submenu_page( $this->menu_parameter, 'Add Referral tracking', 'Add Referral tracking', 'edit_pages', $this->menu_parameter."_reftracking", array($this, 'settings_page') );
+            
+        add_submenu_page( $this->menu_parameter, 'Help: Online demo', 'Help: Online demo', 'edit_pages', $this->menu_parameter."_demo", array($this, 'settings_page') );
+        add_submenu_page( $this->menu_parameter, 'Help: Documentation', 'Help: Documentation', 'edit_pages', $this->menu_parameter."_docs", array($this, 'settings_page') );
+        add_submenu_page( $this->menu_parameter, 'Help: Free support', 'Help: Free support', 'edit_pages', $this->menu_parameter."_fsupport", array($this, 'settings_page') );
 
         add_submenu_page( $this->menu_parameter, 'Upgrade', 'Upgrade', 'edit_pages', $this->menu_parameter."_upgrade", array($this, 'settings_page') );
     }
@@ -531,7 +534,15 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     public function settings_page() {
         global $wpdb;
         
-        if ($this->get_param("page") == $this->menu_parameter.'_reftracking')
+        // Enforce capability check immediately
+        if ( ! current_user_can( 'edit_pages' ) ) {
+            wp_die( __('You do not have sufficient permissions to access this page.', 'contact-form-to-email') );
+        }
+
+        // Normalize the page parameter by trimming slashes (matching plugin_basename behavior)
+        $current_page = trim( (string) $this->get_param("page"), '/' );
+
+        if ( $current_page == $this->menu_parameter.'_reftracking' )
         {
             if (class_exists('CP_REFTRACK_Plugin'))
                 echo("Redirecting to referral report...<script type='text/javascript'>document.location='?page=cp_reftrack';</script>");
@@ -539,22 +550,22 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                 echo("Redirecting to referral add-on page...<script type='text/javascript'>document.location='https://wordpress.org/plugins/cp-referrer-and-conversions-tracking/';</script>");
             exit;
         }        
-        else if ($this->get_param("page") == $this->menu_parameter.'_upgrade')
+        else if ( $current_page == $this->menu_parameter.'_upgrade' )
         {
             echo("Redirecting to upgrade page...<script type='text/javascript'>document.location='https://form2email.dwbooster.com/download';</script>");
             exit;
         }
-        else if ($this->get_param("page") == $this->menu_parameter.'_demo')
+        else if ( $current_page == $this->menu_parameter.'_demo' )
         {
             echo("Redirecting to demo page...<script type='text/javascript'>document.location='https://form2email.dwbooster.com/home#demos';</script>");
             exit;
         }
-        else if ($this->get_param("page") == $this->menu_parameter.'_docs')
+        else if ( $current_page == $this->menu_parameter.'_docs' )
         {
             echo("Redirecting to demo page...<script type='text/javascript'>document.location='https://form2email.dwbooster.com/documentation?open=1';</script>");
             exit;
         }
-        else if ($this->get_param("page") == $this->menu_parameter.'_fsupport')
+        else if ( $current_page == $this->menu_parameter.'_fsupport' )
         {
             echo("Redirecting to demo page...<script type='text/javascript'>document.location='https://wordpress.org/support/plugin/contact-form-to-email#new-post';</script>");
             exit;
