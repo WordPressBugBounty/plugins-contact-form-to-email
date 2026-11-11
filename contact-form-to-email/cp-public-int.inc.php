@@ -1,30 +1,34 @@
 <?php 
 
-  if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) exit;
 
-  if ( !defined('CP_CFEMAIL_AUTH_INCLUDE') ) { echo 'Direct access not allowed.'; exit; } 
+if ( !defined('CP_CFEMAIL_AUTH_INCLUDE') ) { echo 'Direct access not allowed.'; exit; } 
 
-  if (!is_admin()) {
-      $full_url = get_permalink();
-  
-      // Parse the URL to get the path
-      $path = parse_url($full_url, PHP_URL_PATH);
-      if ($path == "") $path = $full_url;
-      
-      // Add a random GET parameter to the path to prevent cache
-      $cache_buster = rand(100000, 999999);
-      $path .= (strpos($path, '?') === false ? '?' : '&') . 'ahbnocache=' . $cache_buster;
-  }
-  else $path = "";  
+if (!is_admin()) {
+    $full_url = get_permalink();
 
+    // Parse the URL to get the path
+    $path = parse_url($full_url, PHP_URL_PATH);
+    if ($path == "") $path = $full_url;
+    
+    // Add a random GET parameter to the path to prevent cache
+    $cache_buster = rand(100000, 999999);
+    $path .= (strpos($path, '?') === false ? '?' : '&') . 'ahbnocache=' . $cache_buster;
+}
+else $path = "";  
 
 ?>
 <form class="cpp_form no-prefetch" name="<?php echo $this->prefix; ?>_pform<?php echo '_'.$this->print_counter; ?>" id="<?php echo $this->prefix; ?>_pform<?php echo '_'.$this->print_counter; ?>" action="<?php echo esc_attr($path); ?>" method="post" enctype="multipart/form-data" onsubmit="return <?php echo $this->prefix; ?>_pform_doValidate<?php echo '_'.$this->print_counter; ?>(this);"><input type="hidden" name="cp_pform_psequence" value="<?php echo '_'.$this->print_counter; ?>" /><input type="hidden" name="<?php echo $this->prefix; ?>_pform_process" value="1" /><input type="hidden" name="<?php echo $this->prefix; ?>_id" value="<?php echo $this->item; ?>" /><input type="hidden" name="cp_ref_page" value="<?php esc_attr($this->get_site_url()); ?>" /><input type="hidden" name="form_structure<?php echo '_'.$this->print_counter; ?>" id="form_structure<?php echo '_'.$this->print_counter; ?>" size="180" value="<?php echo $raw_form_str; ?>" /><input type="hidden" name="refpage<?php echo '_'.$this->print_counter; ?>" id="refpage<?php echo '_'.$this->print_counter; ?>" value=""><input type="hidden" name="<?php echo $this->prefix; ?>_pform_status" value="0" /><?php if (count($preload_params)) { ?><input type="hidden" name="edititem" value="<?php echo $preload_params["itemnumber"]; ?>" /><?php } ?><input name="anonce" type="hidden" value="<?php echo wp_create_nonce( 'cfte_actions_emailform' ); ?>"/><input name="cftehp" id="cftehp<?php echo '_'.$this->print_counter; ?>" type="hidden" value="1"/>
-<?php if (is_admin() && !defined('APHOURBK_ELEMENTOR_EDIT_MODE') && (!isset($_GET["action"]) || $_GET["action"] != 'edit')) {?>
-  <fieldset style="border: 1px solid black; -webkit-border-radius: 8px; -moz-border-radius: 8px; border-radius: 8px; padding:15px;">
-   <legend>Administrator options</legend>
-    <input type="checkbox" name="sendemails_admin" value="1" vt="1" /> Send notification emails for this booking<br /><br />
-  </fieldset> 
+<?php if (is_admin() && !defined('APHOURBK_ELEMENTOR_EDIT_MODE') && (!isset($_GET["action"]) || $_GET["action"] != 'edit')) { ?>
+  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #4f46e5;border-radius:8px;padding:14px 18px;margin-bottom:22px;">
+    <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#4f46e5;margin-bottom:6px;">
+      ⚙️ <?php esc_html_e('Administrator Options', 'contact-form-to-email'); ?>
+    </div>
+    <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:#0f172a;cursor:pointer;">
+      <input type="checkbox" name="sendemails_admin" value="1" vt="1" style="margin:0;" />
+      <?php esc_html_e('Send notification emails for this submission/booking', 'contact-form-to-email'); ?>
+    </label>
+  </div>
 <?php } ?>
 <div id="fbuilder">    
     <div id="fbuilder<?php echo '_'.$this->print_counter; ?>">
