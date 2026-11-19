@@ -28,34 +28,54 @@
 .right_aligned .fields .dfield{float:left;width:65%}
 .right_aligned .cpfieldcaptcha,.right_aligned .pbSubmit{margin-left:31%;}
 
-.cpefb_error{border1:1px solid red;}
-.top_aligned .fields label.cpefb_error,.left_aligned .fields label.cpefb_error,.right_aligned .fields label.cpefb_error{display: block;border:0px;color:#f00;float:none;}
-           
-div.message{
-           
-}          
-
-div.cpefb_error{
-    background:  #FDF9E5 ;
-    border:1px solid #f00;
-    opacity: 0.9;
-    margin-top:7px;
-    position:relative;
-    padding:0px 5px;
-    z-index:1000;
+/* Validation Error Messages */
+#fbuilder input.cpefb_error,
+#fbuilder textarea.cpefb_error,
+#fbuilder select.cpefb_error,
+.cpefb_error {
+    border-color: #dc2626 !important;
+    background-color: #fffafb;
 }
-div.cpefb_error:after
-{
-content:""; 
-position:absolute;
-background:transparent url("../images/tooltop.gif") no-repeat scroll 10px center;
-color:red;
-font-weight:bold;
-height:8px;
-width:100%;
-top:-8px;
-left:0px;
-z-index:1000;
+
+.top_aligned .fields label.cpefb_error,
+.left_aligned .fields label.cpefb_error,
+.right_aligned .fields label.cpefb_error {
+    display: block;
+    border: 0;
+    color: #dc2626;
+    float: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    margin-top: 4px;
+}
+
+div.cpefb_error,
+div.message.cpefb_error {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #f87171;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+    margin-top: 6px;
+    padding: 6px 10px;
+    position: relative;
+    z-index: 1000;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
+}
+
+div.cpefb_error::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 14px;
+    width: 10px;
+    height: 10px;
+    background: #fef2f2;
+    border-left: 1px solid #f87171;
+    border-top: 1px solid #f87171;
+    transform: rotate(45deg);
 }
 
 .ui-datepicker{ z-index: 9999 !important;}

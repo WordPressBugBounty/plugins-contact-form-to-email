@@ -843,23 +843,11 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
                                 var f = $easyFormQuery("#fbuilder").CFTEfbuilder();
                                 window.cfteFBuilderInstance = f;
                                 f.fBuild.loadData("form_structure");
-                                
-                                $easyFormQuery("#saveForm").click(function() {       
+
+                                $easyFormQuery("#saveForm").click(function() {
                                     f.fBuild.saveData("form_structure");
-                                });  
-                                    
-                                $easyFormQuery(".itemForm").click(function() {
-                                    f.fBuild.addItem($easyFormQuery(this).attr("id"));
-                                });  
-                            
-                                $easyFormQuery( ".itemForm" ).draggable({revert1: "invalid",helper: "clone",cursor: "move"});
-                                $easyFormQuery( "#fbuilder" ).droppable({
-                                    accept: ".button",
-                                    drop: function( event, ui ) {
-                                        f.fBuild.addItem(ui.draggable.attr("id"));				
-                                    }
                                 });
-                            }); 
+                            });
                         });
                         </script>
                         

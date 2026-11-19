@@ -1609,74 +1609,85 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     }
     
     
-    /**
+/**
      * Advanced Email Deliverability Diagnostic
-     * * @param string|null $test_email Optional. If provided, attempts to send a test email.
+     *
+     * @param string      $from_email The configured 'From' email address.
+     * @param string|null $test_email Optional. If provided, attempts to send a test email.
      * @return array Diagnostic report with status, severity, and actionable advice.
      */
     protected function diagnose_email_health( $from_email, $test_email = null ) {
-        $report = [];
+        $report   = [];
         $site_url = get_site_url();
-        $domain   = parse_url( $site_url, PHP_URL_HOST );
+        $host     = parse_url( $site_url, PHP_URL_HOST );
+        $domain   = preg_replace( '/^www\./i', '', (string) $host );
 
         // --- CHECK 1: Environment & SMTP ---
-        // Does the site use an external SMTP provider?
-        $uses_smtp = has_action( 'phpmailer_init' );
+        // Check if wp_mail() is overridden by an external plugin, known SMTP constants/classes exist,
+        // or if phpmailer_init hooks actually switch the mailer away from default PHP 'mail'.
+        $uses_smtp = has_action( 'phpmailer_init' ) !== false
+            || defined( 'WPMS_ON' )
+            || defined( 'FLUENTMAIL' )
+            || class_exists( 'PostmanUtils' );
+
         $report['smtp_status'] = [
             'title'    => 'SMTP Configuration',
             'status'   => $uses_smtp ? 'PASS' : 'WARNING',
             'severity' => $uses_smtp ? 'low' : 'high',
-            'message'  => $uses_smtp 
-                ? "External SMTP service detected." 
-                : "Using default PHP mail(). This is unreliable and often blocked by hosts.",
-            'fix'      => $uses_smtp ? '' : "Install an SMTP plugin (e.g., WP Mail SMTP, FluentSMTP)."
+            'message'  => $uses_smtp
+                ? 'External SMTP or mail handler hook detected.'
+                : 'Using default PHP mail(). This is unreliable and often blocked by hosts.',
+            'fix'      => $uses_smtp ? '' : 'Install an SMTP plugin (e.g., WP Mail SMTP, FluentSMTP).'
         ];
 
         // --- CHECK 2: 'From' Address Alignment ---
-        // Does the sending address match the website domain?
-        // We simulate a default email to see what headers WP generates.    
-        $mail_domain = substr( strrchr( $from_email, "@" ), 1 );
-        
-        // Check if the domain is strictly equal or a subdomain
-        $is_aligned = ( $mail_domain === $domain || strpos( $mail_domain, '.' . $domain ) !== false );
-        
+        $mail_domain = is_email( $from_email ) ? strtolower( substr( strrchr( $from_email, '@' ), 1 ) ) : '';
+        $clean_domain = strtolower( $domain );
+
+        // Match exact root domain or a valid subdomain of the site domain
+        $is_aligned = ( $mail_domain !== '' ) && (
+            $mail_domain === $clean_domain ||
+            substr( $mail_domain, -strlen( '.' . $clean_domain ) ) === '.' . $clean_domain
+        );
+
         $report['domain_alignment'] = [
             'title'    => 'Domain Alignment',
             'status'   => $is_aligned ? 'PASS' : 'CRITICAL',
             'severity' => $is_aligned ? 'low' : 'critical',
-            'message'  => $is_aligned 
-                ? "Sending domain ($mail_domain) matches site domain." 
-                : "Sending domain ($mail_domain) does NOT match site domain ($domain).",
-            'fix'      => $is_aligned ? '' : "Change your 'From' email settings to use an address ending in @$domain."
+            'message'  => $is_aligned
+                ? "Sending domain ($mail_domain) matches site domain."
+                : "Sending domain (" . ( $mail_domain ?: 'invalid/empty' ) . ") does NOT match site domain ($clean_domain).",
+            'fix'      => $is_aligned ? '' : "Change your 'From' email settings to use an address ending in @$clean_domain."
         ];
 
         // --- CHECK 3: DNS Records (SPF, DMARC, MX) ---
-        // Note: dns_get_record() might fail on some restricted hosting environments.
-        if ( function_exists('dns_get_record') ) {
-            
+        if ( function_exists( 'dns_get_record' ) && ! empty( $clean_domain ) ) {
+
             // 3a. SPF Check
-            $spf_records = dns_get_record( $domain, DNS_TXT );
-            $has_spf = false;
-            foreach ( $spf_records as $rec ) {
-                if ( isset( $rec['txt'] ) && strpos( $rec['txt'], 'v=spf1' ) !== false ) {
-                    $has_spf = true; 
-                    break;
+            $spf_records = @dns_get_record( $clean_domain, DNS_TXT );
+            $has_spf     = false;
+            if ( is_array( $spf_records ) ) {
+                foreach ( $spf_records as $rec ) {
+                    if ( isset( $rec['txt'] ) && stripos( $rec['txt'], 'v=spf1' ) !== false ) {
+                        $has_spf = true;
+                        break;
+                    }
                 }
             }
             $report['spf'] = [
                 'title'    => 'SPF Record',
                 'status'   => $has_spf ? 'PASS' : 'FAIL',
                 'severity' => $has_spf ? 'low' : 'high',
-                'message'  => $has_spf ? "SPF record found." : "Missing SPF record.",
-                'fix'      => $has_spf ? '' : "Add a TXT record: v=spf1 include:_spf.google.com ~all (customize for your host)."
+                'message'  => $has_spf ? 'SPF record found.' : 'Missing SPF record.',
+                'fix'      => $has_spf ? '' : 'Add a TXT record: v=spf1 include:_spf.google.com ~all (customize for your host).'
             ];
 
-            // 3b. DMARC Check (Critical for Gmail/Yahoo)
-            $dmarc_records = dns_get_record( "_dmarc.$domain", DNS_TXT );
-            $has_dmarc = false;
-            if ( $dmarc_records ) {
+            // 3b. DMARC Check
+            $dmarc_records = @dns_get_record( "_dmarc.$clean_domain", DNS_TXT );
+            $has_dmarc     = false;
+            if ( is_array( $dmarc_records ) ) {
                 foreach ( $dmarc_records as $rec ) {
-                    if ( isset( $rec['txt'] ) && strpos( $rec['txt'], 'v=DMARC1' ) !== false ) {
+                    if ( isset( $rec['txt'] ) && stripos( $rec['txt'], 'v=DMARC1' ) !== false ) {
                         $has_dmarc = true;
                         break;
                     }
@@ -1686,39 +1697,102 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                 'title'    => 'DMARC Record',
                 'status'   => $has_dmarc ? 'PASS' : 'WARNING',
                 'severity' => $has_dmarc ? 'low' : 'medium',
-                'message'  => $has_dmarc ? "DMARC record found." : "Missing DMARC record.",
-                'fix'      => $has_dmarc ? '' : "Add a basic DMARC TXT record: v=DMARC1; p=none;"
+                'message'  => $has_dmarc ? 'DMARC record found.' : 'Missing DMARC record.',
+                'fix'      => $has_dmarc ? '' : 'Add a basic DMARC TXT record: v=DMARC1; p=none;'
             ];
 
-            // 3c. MX Check (Can the domain receive mail?)
-            $mx_records = dns_get_record( $domain, DNS_MX );
-            $has_mx = !empty( $mx_records );
+            // 3c. MX Check
+            $mx_records = @dns_get_record( $clean_domain, DNS_MX );
+            $has_mx     = is_array( $mx_records ) && ! empty( $mx_records );
             $report['mx'] = [
                 'title'    => 'MX Records',
                 'status'   => $has_mx ? 'PASS' : 'FAIL',
                 'severity' => $has_mx ? 'low' : 'high',
-                'message'  => $has_mx ? "MX records valid." : "No MX records found. You cannot receive replies.",
+                'message'  => $has_mx ? 'MX records valid.' : 'No MX records found. You cannot receive replies.',
                 'fix'      => $has_mx ? '' : "Configure your domain's MX records to point to your email provider."
             ];
         }
 
-        // --- CHECK 4: Actual Transmission Test (Optional) ---
+        // --- CHECK 4: Actual Transmission Test ---
         if ( $test_email ) {
-            $sent = wp_mail( $test_email, "Test Email from $domain", "If you see this, basic delivery is working." );
+            $filter_from = function( $original ) use ( $from_email ) {
+                return is_email( $from_email ) ? $from_email : $original;
+            };
+            $filter_name = function() {
+                return get_bloginfo( 'name' ) . ' Diagnostic';
+            };
+
+            add_filter( 'wp_mail_from', $filter_from );
+            add_filter( 'wp_mail_from_name', $filter_name );
+
+            $sent = wp_mail( $test_email, "Test Email from $clean_domain", 'If you see this, basic delivery is working.' );
+
+            remove_filter( 'wp_mail_from', $filter_from );
+            remove_filter( 'wp_mail_from_name', $filter_name );
+
+            // Verify actual PHPMailer transport used if available
+            global $phpmailer;
+            if ( isset( $phpmailer ) && is_object( $phpmailer ) && isset( $phpmailer->Mailer ) ) {
+                $actual_smtp = ( $phpmailer->Mailer !== 'mail' );
+                $report['smtp_status']['status']   = $actual_smtp ? 'PASS' : 'WARNING';
+                $report['smtp_status']['severity'] = $actual_smtp ? 'low' : 'high';
+                $report['smtp_status']['message']  = $actual_smtp
+                    ? 'External mailer active (Transport: ' . strtoupper( $phpmailer->Mailer ) . ').'
+                    : 'Using default PHP mail(). This is unreliable and often blocked by hosts.';
+                $report['smtp_status']['fix']      = $actual_smtp ? '' : 'Install an SMTP plugin (e.g., WP Mail SMTP, FluentSMTP).';
+            }
+
+            $display_to = is_array( $test_email ) ? implode( ', ', $test_email ) : $test_email;
             $report['send_test'] = [
                 'title'    => 'Transmission Test',
                 'status'   => $sent ? 'PASS' : 'FAIL',
                 'severity' => $sent ? 'low' : 'critical',
-                'message'  => $sent 
-                    ? "WordPress attempted to send the email successfully." 
-                    : "wp_mail() returned FALSE. The server refused to send the mail.",
-                'fix'      => $sent ? "Check your spam folder ($test_email)." : "Contact your hosting provider."
+                'message'  => $sent
+                    ? 'WordPress attempted to send the email successfully.'
+                    : 'wp_mail() returned FALSE. The server refused to send the mail.',
+                'fix'      => $sent ? "Check your inbox and spam folder ($display_to)." : 'Contact your hosting provider.'
             ];
         }
 
         return $report;
     }
 
+    /**
+     * AJAX Handler for Email Diagnostic
+     */
+    function handle_email_diagnostic_ajax() {
+        check_ajax_referer( 'email_diag_nonce', 'nonce' );
+
+        if ( ! current_user_can( 'edit_pages' ) ) {
+            wp_send_json_error( 'Unauthorized access.' );
+        }
+
+        $from_email = isset( $_POST['from_email'] ) ? sanitize_email( wp_unslash( $_POST['from_email'] ) ) : '';
+        $raw_to     = isset( $_POST['to_email'] ) ? sanitize_text_field( wp_unslash( $_POST['to_email'] ) ) : '';
+
+        // Support comma-separated destination emails
+        $valid_recipients = [];
+        foreach ( explode( ',', $raw_to ) as $candidate ) {
+            $clean_email = sanitize_email( trim( $candidate ) );
+            if ( is_email( $clean_email ) ) {
+                $valid_recipients[] = $clean_email;
+            }
+        }
+
+        if ( empty( $valid_recipients ) ) {
+            wp_send_json_error( 'Invalid destination email address.' );
+        }
+
+        $results = $this->diagnose_email_health( $from_email, $valid_recipients );
+
+        ob_start();
+        $this->render_email_diagnostic_report( $results );
+        $html_output = ob_get_clean();
+
+        wp_send_json_success( [ 'html' => $html_output ] );
+    }
+    
+    
     /**
      * Renders the diagnostic report in a WordPress-friendly HTML format.
      * * @param array $diagnostics The array returned from diagnose_email_health()
@@ -1770,47 +1844,6 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         <?php
     }
     
-    /**
-     * AJAX Handler for Email Diagnostic
-     */
-    function handle_email_diagnostic_ajax() {
-        // 1. Security Check
-        check_ajax_referer('email_diag_nonce', 'nonce');
-        
-        if (!current_user_can('manage_options')) {
-            wp_send_json_error('Unauthorized access.');
-        }
-
-        $from_email = sanitize_email($_POST['from_email']);
-        $to_email   = sanitize_email($_POST['to_email']);
-
-        if (!is_email($to_email)) {
-            wp_send_json_error('Invalid destination email address.');
-        }
-
-        // 2. Temporarily filter the 'From' address for the test
-        $force_from = function($phpmailer) use ($from_email) {
-            $phpmailer->From = $from_email;
-            $phpmailer->FromName = get_bloginfo('name') . ' Diagnostic';
-        };
-        add_action('phpmailer_init', $force_from);
-
-        // 3. Run the Improved Diagnostic
-        // Note: Ensure your diagnose_email_health() function is accessible here
-        $results = $this->diagnose_email_health($from_email, $to_email);
-
-        // 4. Remove the filter so we don't affect other site emails
-        remove_action('phpmailer_init', $force_from);
-
-        // 5. Capture the HTML output
-        ob_start();
-        // Use the rendering function we built in the previous step
-        $this->render_email_diagnostic_report($results);
-        $html_output = ob_get_clean();
-
-        wp_send_json_success(['html' => $html_output]);
-    }  
-
 
     /**
      * AJAX Handler: Persist AI Reply Assistant Opt-In State (Off / On)
