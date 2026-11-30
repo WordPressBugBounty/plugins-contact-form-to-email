@@ -14,55 +14,56 @@ if ( ! current_user_can( 'edit_pages' ) ) {
     wp_die( __('You do not have sufficient permissions to access this page.', 'contact-form-to-email') );
 }
 
-$this->item = intval($_GET["cal"]);
-$records_per_page = 50;   
+$this->item = isset($_GET["cal"]) ? intval($_GET["cal"]) : 0;
+$records_per_page = 50;
 
 global $wpdb;
 
 if ($this->item < 0) $this->setId(0);
 $message = "";
+$rsave_nonce = isset($_POST['rsave']) ? sanitize_text_field(wp_unslash($_POST['rsave'])) : (isset($_GET['rsave']) ? sanitize_text_field(wp_unslash($_GET['rsave'])) : '');
 
 if (isset($_GET['delmark']) && $_GET['delmark'] != '')
 {
-    $verify_nonce = wp_verify_nonce( $_GET['rsave'], 'cfte_message_actions_plist');
+    $verify_nonce = wp_verify_nonce( $rsave_nonce, 'cfte_message_actions_plist');
     if (!$verify_nonce)
     {
         echo 'Error: Form cannot be authenticated (nonce failed). Please contact our <a href="https://form2email.dwbooster.com/contact-us">support service</a> for verification and solution. Thank you.';
         return;
-    }     
+    }
     for ($i=0; $i<=$records_per_page; $i++)
-    if (isset($_GET['c'.$i]) && $_GET['c'.$i] != '')   
-        $wpdb->query('DELETE FROM `'.$wpdb->prefix.$this->table_messages.'` WHERE id='.intval($_GET['c'.$i]));       
+    if (isset($_GET['c'.$i]) && $_GET['c'.$i] != '')
+        $wpdb->query( $wpdb->prepare( 'DELETE FROM `'.$wpdb->prefix.$this->table_messages.'` WHERE id=%d', intval($_GET['c'.$i]) ) );
     $message = __("Marked items deleted", "contact-form-to-email");
 }
 else if (isset($_GET['del']) && $_GET['del'] == 'all')
-{    
-    $verify_nonce = wp_verify_nonce( $_GET['rsave'], 'cfte_message_actions_plist');
+{
+    $verify_nonce = wp_verify_nonce( $rsave_nonce, 'cfte_message_actions_plist');
     if (!$verify_nonce)
     {
         echo 'Error: Form cannot be authenticated (nonce failed). Please contact our <a href="https://form2email.dwbooster.com/contact-us">support service</a> for verification and solution. Thank you.';
         return;
-    }     
+    }
     if ($this->item == '' || $this->item == 0)
-        $wpdb->query('DELETE FROM `'.$wpdb->prefix.$this->table_messages.'`');           
+        $wpdb->query('DELETE FROM `'.$wpdb->prefix.$this->table_messages.'`');
     else
-        $wpdb->query('DELETE FROM `'.$wpdb->prefix.$this->table_messages.'` WHERE formid='.intval($this->item));           
+        $wpdb->query( $wpdb->prepare( 'DELETE FROM `'.$wpdb->prefix.$this->table_messages.'` WHERE formid=%d', intval($this->item) ) );
     $message = __("All items deleted", "contact-form-to-email");
-} 
+}
 else if (isset($_GET['ld']) && $_GET['ld'] != '')
 {
-    $verify_nonce = wp_verify_nonce( $_GET['rsave'], 'cfte_message_actions_plist');
+    $verify_nonce = wp_verify_nonce( $rsave_nonce, 'cfte_message_actions_plist');
     if (!$verify_nonce)
     {
         echo 'Error: Form cannot be authenticated (nonce failed). Please contact our <a href="https://form2email.dwbooster.com/contact-us">support service</a> for verification and solution. Thank you.';
         return;
-    }     
-    $wpdb->query( $wpdb->prepare( 'DELETE FROM `'.$wpdb->prefix.$this->table_messages.'` WHERE id=%d', intval($_GET['ld']) ) );       
+    }
+    $wpdb->query( $wpdb->prepare( 'DELETE FROM `'.$wpdb->prefix.$this->table_messages.'` WHERE id=%d', intval($_GET['ld']) ) );
     $message = __("Item deleted", "contact-form-to-email");
 }
-else if (isset($_GET['import']) && $_GET['import'] == '1')
-{    
-    $verify_nonce = wp_verify_nonce( $_GET['rsave'], 'cfte_message_actions_plist');
+else if (isset($_SERVER['REQUEST_METHOD']) && 'POST' === $_SERVER['REQUEST_METHOD'] && isset($_GET['import']) && $_GET['import'] == '1')
+{
+    $verify_nonce = wp_verify_nonce( $rsave_nonce, 'cfte_message_actions_plist');
     if (!$verify_nonce)
     {
         echo 'Error: Form cannot be authenticated (nonce failed). Please contact our <a href="https://form2email.dwbooster.com/contact-us">support service</a> for verification and solution. Thank you.';
@@ -111,18 +112,41 @@ if ($this->item != 0)
 $current_page = intval( (isset($_GET["p"]) ? intval($_GET["p"]) : 0) );
 if (!$current_page) $current_page = 1;
 
-$cond = '';
-if (!empty($_GET["search"])) $cond .= " AND (data like '%".esc_sql($_GET["search"])."%' OR posted_data LIKE '%".esc_sql($_GET["search"])."%')";
-if (!empty($_GET["dfrom"])) $cond .= " AND (`time` >= '".esc_sql($_GET["dfrom"].(@$_GET["tfrom"]?' '.$_GET["tfrom"]:''))."')";
-if (!empty($_GET["dto"])) $cond .= " AND (`time` <= '".esc_sql($_GET["dto"].(@$_GET["tto"]?' '.$_GET["tto"]:' 23:59:59'))."')";
-if ($this->item != 0) $cond .= " AND formid=".intval($this->item);
+$search_val = !empty($_GET["search"]) ? sanitize_text_field(wp_unslash($_GET["search"])) : '';
+$dfrom_val  = !empty($_GET["dfrom"]) ? sanitize_text_field(wp_unslash($_GET["dfrom"])) : '';
+$tfrom_val  = !empty($_GET["tfrom"]) ? sanitize_text_field(wp_unslash($_GET["tfrom"])) : '';
+$dto_val    = !empty($_GET["dto"]) ? sanitize_text_field(wp_unslash($_GET["dto"])) : '';
+$tto_val    = !empty($_GET["tto"]) ? sanitize_text_field(wp_unslash($_GET["tto"])) : '';
 
-$events = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_messages." WHERE 1=1 ".$cond." ORDER BY `time` DESC" );
+$cond = '';
+$query_params = array();
+if ($search_val !== '') {
+    $like = '%' . $wpdb->esc_like($search_val) . '%';
+    $cond .= ' AND (data LIKE %s OR posted_data LIKE %s)';
+    $query_params[] = $like;
+    $query_params[] = $like;
+}
+if ($dfrom_val !== '') {
+    $cond .= ' AND (`time` >= %s)';
+    $query_params[] = $dfrom_val . ($tfrom_val !== '' ? ' ' . $tfrom_val : '');
+}
+if ($dto_val !== '') {
+    $cond .= ' AND (`time` <= %s)';
+    $query_params[] = $dto_val . ($tto_val !== '' ? ' ' . $tto_val : ' 23:59:59');
+}
+if ($this->item != 0) {
+    $cond .= ' AND formid = %d';
+    $query_params[] = intval($this->item);
+}
+
+$sql = "SELECT * FROM " . $wpdb->prefix . $this->table_messages . " WHERE 1=1 " . $cond . " ORDER BY `time` DESC";
+$events = !empty($query_params) ? $wpdb->get_results($wpdb->prepare($sql, $query_params)) : $wpdb->get_results($sql);
 $total_items = count($events);
 $total_pages = ceil($total_items / $records_per_page);
 
 $nonce = wp_create_nonce( 'cfte_message_actions_plist' );
-$has_active_filters = (!empty($_GET["search"]) || !empty($_GET["dfrom"]) || !empty($_GET["dto"]));
+$csv_nonce = wp_create_nonce( 'cfte_export_csv' );
+$has_active_filters = ($search_val !== '' || $dfrom_val !== '' || $dto_val !== '');
 ?>
 
 <style type="text/css">
@@ -756,7 +780,7 @@ $has_active_filters = (!empty($_GET["search"]) || !empty($_GET["dfrom"]) || !emp
 <script type="text/javascript">
 function cp_editItem(id)
 {
-    document.location = 'admin.php?page=<?php echo esc_js($this->menu_parameter); ?>&cal=<?php echo intval($_GET["cal"]); ?>&edititem='+id+'&r='+Math.random();     
+    document.location = 'admin.php?page=<?php echo esc_js($this->menu_parameter); ?>&cal=<?php echo intval($this->item); ?>&edititem='+id+'&r='+Math.random();     
 } 
 function cp_deleteMessageItem(id, btn)
 {
@@ -783,7 +807,7 @@ function cp_deleteall()
 {
     if (confirm('<?php echo esc_js(__('Are you sure that you want to delete ALL messages for this form?', 'contact-form-to-email')); ?>'))
     {        
-        document.location = 'admin.php?page=<?php echo esc_js($this->menu_parameter); ?>&cal=<?php echo intval($_GET["cal"]); ?>&rsave=<?php echo esc_js($nonce); ?>&list=1&del=all&r='+Math.random();
+        document.location = 'admin.php?page=<?php echo esc_js($this->menu_parameter); ?>&cal=<?php echo intval($this->item); ?>&rsave=<?php echo esc_js($nonce); ?>&list=1&del=all&r='+Math.random();
     }    
 }
 function cp_markall(source)
@@ -849,16 +873,17 @@ function cp_markall(source)
             <form action="admin.php" method="get" class="cfte-filter-bar">
                 <input type="hidden" name="page" value="<?php echo esc_attr($this->menu_parameter); ?>" />
                 <input type="hidden" name="list" value="1" />
+                <input type="hidden" name="cfte_csv_nonce" value="<?php echo esc_attr($csv_nonce); ?>" />
 
                 <div class="cfte-filter-field" style="flex:1;min-width:180px;">
                     <label for="cfte_search"><?php esc_html_e('Search keyword', 'contact-form-to-email'); ?></label>
-                    <input autocomplete="off" type="text" id="cfte_search" name="search" placeholder="<?php esc_attr_e('Name, email, content...', 'contact-form-to-email'); ?>" value="<?php echo esc_attr((!empty($_GET["search"]) ? $_GET["search"] : '')); ?>" />
+                    <input autocomplete="off" type="text" id="cfte_search" name="search" placeholder="<?php esc_attr_e('Name, email, content...', 'contact-form-to-email'); ?>" value="<?php echo esc_attr($search_val); ?>" />
                 </div>
 
                 <div class="cfte-filter-field">
                     <label for="dfrom"><?php esc_html_e('From date & time', 'contact-form-to-email'); ?></label>
                     <div class="cfte-filter-inline">
-                        <input autocomplete="off" type="text" id="dfrom" name="dfrom" style="width:125px;" placeholder="YYYY-MM-DD" value="<?php echo esc_attr((!empty($_GET["dfrom"]) ? $_GET["dfrom"] : '')); ?>" />
+                        <input autocomplete="off" type="text" id="dfrom" name="dfrom" style="width:125px;" placeholder="YYYY-MM-DD" value="<?php echo esc_attr($dfrom_val); ?>" />
                         <?php cfte_get_time_field('tfrom'); ?>
                     </div>
                 </div>
@@ -866,7 +891,7 @@ function cp_markall(source)
                 <div class="cfte-filter-field">
                     <label for="dto"><?php esc_html_e('To date & time', 'contact-form-to-email'); ?></label>
                     <div class="cfte-filter-inline">
-                        <input autocomplete="off" type="text" id="dto" name="dto" style="width:125px;" placeholder="YYYY-MM-DD" value="<?php echo esc_attr((!empty($_GET["dto"]) ? $_GET["dto"] : '')); ?>" />
+                        <input autocomplete="off" type="text" id="dto" name="dto" style="width:125px;" placeholder="YYYY-MM-DD" value="<?php echo esc_attr($dto_val); ?>" />
                         <?php cfte_get_time_field('tto'); ?>
                     </div>
                 </div>
@@ -902,7 +927,7 @@ function cp_markall(source)
 
     <?php
     $pagination_links = paginate_links(array(
-        'base'      => 'admin.php?page=' . esc_attr($this->menu_parameter) . '&cal=' . intval($this->item) . '&list=1%_%&dfrom=' . urlencode((!empty($_GET["dfrom"]) ? $_GET["dfrom"] : '')) . '&dto=' . urlencode((!empty($_GET["dto"]) ? $_GET["dto"] : '')) . '&search=' . urlencode((!empty($_GET["search"]) ? $_GET["search"] : '')),
+        'base'      => 'admin.php?page=' . esc_attr($this->menu_parameter) . '&cal=' . intval($this->item) . '&list=1%_%&dfrom=' . urlencode($dfrom_val) . '&dto=' . urlencode($dto_val) . '&search=' . urlencode($search_val),
         'format'    => '&p=%#%',
         'total'     => $total_pages,
         'current'   => $current_page,
@@ -937,7 +962,7 @@ function cp_markall(source)
         <div id="dex_printable_contents" class="cfte-table-wrap">
             <form name="dex_table_form" id="dex_table_form" action="admin.php" method="get">
                 <input type="hidden" name="page" value="<?php echo esc_attr($this->menu_parameter); ?>" />
-                <input type="hidden" name="cal" value="<?php echo intval($_GET["cal"]); ?>" />
+                <input type="hidden" name="cal" value="<?php echo intval($this->item); ?>" />
                 <input type="hidden" name="list" value="1" />
                 <input type="hidden" name="delmark" value="1" />
                 <input type="hidden" name="rsave" value="<?php echo esc_attr($nonce); ?>" />
@@ -969,7 +994,7 @@ function cp_markall(source)
 
                         <?php for ($i = ($current_page - 1) * $records_per_page; $i < $current_page * $records_per_page; $i++) if (isset($events[$i])) { 
                             $data = $events[$i]->data;
-                            $posted_data = @unserialize($events[$i]->posted_data);
+                            $posted_data = @unserialize($events[$i]->posted_data, array('allowed_classes' => false));
 
                             // Auto-detect email if notifyto is empty
                             $display_email = trim($events[$i]->notifyto);
@@ -1080,6 +1105,7 @@ function cp_markall(source)
         </div>
         <div class="cfte-card-body">
             <form name="CPImportForm" action="admin.php?page=cp_contactformtoemail&rsave=<?php echo esc_attr($nonce); ?>&cal=<?php echo intval($this->item); ?>&list=1&import=1" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="rsave" value="<?php echo esc_attr($nonce); ?>" />
                 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
                     <input type="file" name="importfile" accept=".csv" required style="min-width:280px;" />
                     <button class="cfte-btn cfte-btn-primary" type="submit" name="pbuttonimport">

@@ -16,9 +16,14 @@ if ( ! current_user_can( 'edit_pages' ) ) {
 
 global $wpdb;
 
-$cpid     = 'CP_CFTE';
-$plugslug = $this->menu_parameter;
-$edit_mode = ( isset($_GET["item"]) && $_GET["item"] === 'js' ) ? 'js' : 'css';
+$cpid        = 'CP_CFTE';
+$plugslug    = $this->menu_parameter;
+$can_edit_js = current_user_can( 'manage_options' );
+$edit_mode   = ( isset($_GET["item"]) && $_GET["item"] === 'js' ) ? 'js' : 'css';
+
+if ( $edit_mode === 'js' && ! $can_edit_js ) {
+    wp_die( esc_html__('You do not have sufficient permissions to edit custom JavaScript.', 'contact-form-to-email'), 403 );
+}
 
 $settings_saved = ( 'POST' == $_SERVER['REQUEST_METHOD'] && isset( $_POST[$cpid.'_post_edition'] ) );
 
@@ -452,9 +457,11 @@ jQuery(function(){
                 <a href="<?php echo esc_url(admin_url('admin.php?page=' . $plugslug . '&edit=1&cal=' . $cal_param . '&item=css')); ?>" class="cfte-mode-tab <?php echo ($edit_mode === 'css') ? 'active' : ''; ?>">
                     🎨 <?php esc_html_e('Custom CSS', 'contact-form-to-email'); ?>
                 </a>
+                <?php if ( $can_edit_js ) : ?>
                 <a href="<?php echo esc_url(admin_url('admin.php?page=' . $plugslug . '&edit=1&cal=' . $cal_param . '&item=js')); ?>" class="cfte-mode-tab <?php echo ($edit_mode === 'js') ? 'active' : ''; ?>">
                     📜 <?php esc_html_e('Custom JavaScript', 'contact-form-to-email'); ?>
                 </a>
+                <?php endif; ?>
             </div>
             <button type="button" class="cfte-btn cfte-btn-primary" onclick="document.cpformconf.submit();">
                 💾 <?php esc_html_e('Save Changes', 'contact-form-to-email'); ?>

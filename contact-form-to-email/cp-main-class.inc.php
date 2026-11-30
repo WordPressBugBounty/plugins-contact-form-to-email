@@ -782,13 +782,15 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     	{
     		if( $_REQUEST[ 'cp_cfte_resources' ] == 'css' )
     		{
-                header("Content-type: text/css");
+                header("Content-type: text/css; charset=utf-8");
+                header("X-Content-Type-Options: nosniff");
     			$custom_styles = base64_decode(get_option('CP_CFTE_CSS', ''));
                 echo $custom_styles;
     		}
             else if( $_REQUEST[ 'cp_cfte_resources' ] == 'customjs' )
     		{
-                header("Content-type: application/javascript");
+                header("Content-type: application/javascript; charset=utf-8");
+                header("X-Content-Type-Options: nosniff");
     			$custom_scripts = base64_decode(get_option('CP_CFTE_JS', ''));
                 echo $custom_scripts;
     		}
@@ -797,8 +799,19 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         
         $this->check_reports();
 
-        if ($this->get_param($this->prefix.'_encodingfix') == '1' && current_user_can('manage_options') )
+        if (
+            isset($_SERVER['REQUEST_METHOD']) &&
+            'POST' === $_SERVER['REQUEST_METHOD'] &&
+            isset($_POST[$this->prefix.'_encodingfix']) &&
+            $_POST[$this->prefix.'_encodingfix'] == '1' &&
+            is_admin() &&
+            current_user_can('manage_options')
+        )
         {
+            $enc_nonce = isset($_POST['_wpnonce']) ? sanitize_text_field(wp_unslash($_POST['_wpnonce'])) : '';
+            if ( ! wp_verify_nonce($enc_nonce, 'cfte_encodingfix') ) {
+                wp_die( esc_html__('Security check failed.', 'contact-form-to-email'), 403 );
+            }
             $wpdb->query('alter table '.$wpdb->prefix.$this->table_items.' convert to character set utf8 collate utf8_unicode_ci;');
             $wpdb->query('alter table '.$wpdb->prefix.$this->table_messages.' convert to character set utf8 collate utf8_unicode_ci;');
             echo 'Ok, encoding fixed.';
@@ -818,9 +831,30 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             return;
         }
 
-        if ( $this->get_param($this->prefix.'_post_options') && current_user_can('edit_pages') && is_admin() )
+        if (
+            isset($_SERVER['REQUEST_METHOD']) &&
+            'POST' === $_SERVER['REQUEST_METHOD'] &&
+            ! empty($_POST[$this->prefix.'_post_options']) &&
+            is_admin()
+        )
         {
-            $this->save_options();
+            if ( ! current_user_can('edit_pages') ) {
+                wp_die( esc_html__('You do not have sufficient permissions to perform this action.', 'contact-form-to-email'), 403 );
+            }
+
+            $target_form_id = isset($_POST[$this->prefix.'_id']) ? intval($_POST[$this->prefix.'_id']) : 0;
+
+            if ( isset($_GET[$this->prefix.'_id']) && intval($_GET[$this->prefix.'_id']) !== $target_form_id ) {
+                wp_die( esc_html__('Invalid form target.', 'contact-form-to-email'), 400 );
+            }
+            if ( isset($_GET['cal']) && $_GET['cal'] !== '' && intval($_GET['cal']) !== $target_form_id ) {
+                wp_die( esc_html__('Invalid form target.', 'contact-form-to-email'), 400 );
+            }
+            if ( $target_form_id <= 0 ) {
+                wp_die( esc_html__('Invalid form target.', 'contact-form-to-email'), 400 );
+            }
+
+            $this->save_options($target_form_id);
             return;
         }
 
@@ -1130,39 +1164,58 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
     function save_edition()
     {
-        $verify_nonce = wp_verify_nonce( $_POST['rsave'], 'cfte_update_actions_custom');
+        if ( ! is_admin() || ! current_user_can('edit_pages') ) {
+            wp_die( esc_html__('You do not have sufficient permissions to perform this action.', 'contact-form-to-email'), 403 );
+        }
+
+        $nonce = isset($_POST['rsave']) ? sanitize_text_field(wp_unslash($_POST['rsave'])) : '';
+        $verify_nonce = wp_verify_nonce($nonce, 'cfte_update_actions_custom');
         if (!$verify_nonce)
         {
             echo 'Error: Form cannot be authenticated. Please contact our <a href="https://form2email.dwbooster.com/contact-us">support service</a> for verification and solution. Thank you.';
             return;
         }
 
-        foreach ($_POST as $item => $value)
-            if (!is_array($value))
-                $_POST[$item] = stripcslashes($value);
-        if (substr_count($_POST['editionarea'],"\\\""))
-            $_POST["editionarea"] = stripcslashes($_POST["editionarea"]);
-        if ($_POST["cfwpp_edit"] == 'js')
-            update_option('CP_CFTE_JS', base64_encode($_POST["editionarea"]));
-        else if ($_POST["cfwpp_edit"] == 'css')
-            update_option('CP_CFTE_CSS', base64_encode($_POST["editionarea"]));
+        $edit_type = isset($_POST['cfwpp_edit']) ? sanitize_key(wp_unslash($_POST['cfwpp_edit'])) : '';
+        $editionarea = isset($_POST['editionarea']) && !is_array($_POST['editionarea'])
+            ? wp_unslash($_POST['editionarea'])
+            : '';
+
+        if ($edit_type === 'js') {
+            if ( ! current_user_can('manage_options') ) {
+                wp_die( esc_html__('You do not have sufficient permissions to edit custom JavaScript.', 'contact-form-to-email'), 403 );
+            }
+            update_option('CP_CFTE_JS', base64_encode($editionarea));
+        } else if ($edit_type === 'css') {
+            update_option('CP_CFTE_CSS', base64_encode($editionarea));
+        }
     }
 
 
-    function save_options()
+    function save_options($authorized_id = 0)
     {
         global $wpdb;
 
-        $verify_nonce = wp_verify_nonce( $_POST['rsave'], 'cfpoll_update_actions_post');
+        if ( ! is_admin() || ! current_user_can('edit_pages') ) {
+            wp_die( esc_html__('You do not have sufficient permissions to perform this action.', 'contact-form-to-email'), 403 );
+        }
+
+        $authorized_id = intval($authorized_id);
+        if ( $authorized_id <= 0 ) {
+            wp_die( esc_html__('Invalid form target.', 'contact-form-to-email'), 400 );
+        }
+
+        $this->item = $authorized_id;
+
+        $nonce = isset($_POST['rsave']) ? sanitize_text_field(wp_unslash($_POST['rsave'])) : '';
+        $verify_nonce = wp_verify_nonce($nonce, 'cfpoll_update_actions_post_' . $this->item);
         if (!$verify_nonce)
         {
             echo 'Error: Form cannot be authenticated. Please contact our <a href="https://form2email.dwbooster.com/contact-us">support service</a> for verification and solution. Thank you.';
             return;
         }
 
-        $this->item = intval($_POST[$this->prefix."_id"]);
-
-        if ((substr_count($_POST['form_structure_control'],"\\") > 1) || substr_count($_POST['form_structure_control'],"\\\"title\\\":"))
+        if (isset($_POST['form_structure_control']) && ((substr_count($_POST['form_structure_control'],"\\") > 1) || substr_count($_POST['form_structure_control'],"\\\"title\\\":")))
             foreach ($_POST as $item => $value)
                 if (!is_array($value))
                     $_POST[$item] = stripcslashes($value);
@@ -1240,7 +1293,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                               'rep_emailformat' => sanitize_text_field($_POST['rep_emailformat']),
                               'rep_message' => $this->clean_sanitize($_POST['rep_message']),
 
-                              'cv_enable_captchaintelligent' => $_POST['cv_enable_captchaintelligent'],
+                              'cv_enable_captchaintelligent' => sanitize_text_field(isset($_POST['cv_enable_captchaintelligent']) ? $_POST['cv_enable_captchaintelligent'] : ''),
                               'cv_enable_captcha' => sanitize_text_field($_POST['cv_enable_captcha']),
                               'cv_width' => sanitize_text_field($_POST['cv_width']),
                               'cv_height' => sanitize_text_field($_POST['cv_height']),
@@ -1254,14 +1307,14 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                               'cv_border' => sanitize_text_field(str_replace('#','',$_POST['cv_border'])),
                               'cv_text_enter_valid_captcha' => sanitize_text_field($_POST['cv_text_enter_valid_captcha'])
     	                     )
-                        , array( 'id' => $this->item ));
+                        , array( 'id' => $this->item ), null, array( '%d' ));
                         
         if (isset($_POST["savepublish"]))
         {
-            echo '<script type="text/javascript">document.location="?page='.$this->menu_parameter.'&pwizard=1&cal='.$this->item.'";</script>';
+            echo '<script type="text/javascript">document.location="?page='.esc_js($this->menu_parameter).'&pwizard=1&cal='.intval($this->item).'";</script>';
         } else if (isset($_POST["savereturn"]))
         {
-            echo '<script type="text/javascript">document.location="?page='.$this->menu_parameter.'&confirm=1";</script>';
+            echo '<script type="text/javascript">document.location="?page='.esc_js($this->menu_parameter).'&confirm=1";</script>';
         }                        
     }
 
@@ -1291,8 +1344,14 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
     function export_csv ()
     {
-        if (!is_admin())
+        if (!is_admin() || !current_user_can('edit_pages'))
             return;
+
+        $csv_nonce = isset($_REQUEST['cfte_csv_nonce']) ? sanitize_text_field(wp_unslash($_REQUEST['cfte_csv_nonce'])) : '';
+        if ( ! wp_verify_nonce($csv_nonce, 'cfte_export_csv') ) {
+            wp_die( esc_html__('Security check failed.', 'contact-form-to-email'), 403 );
+        }
+
         global $wpdb;
 
         $this->item = intval($this->get_param("cal"));
@@ -1306,12 +1365,30 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             $form = array();
 
         $cond = '';
-        if ($this->get_param("search")) $cond .= " AND (data like '%".esc_sql($this->get_param("search"))."%' OR posted_data LIKE '%".esc_sql($this->get_param("search"))."%')";
-        if ($this->get_param("dfrom")) $cond .= " AND (`time` >= '".esc_sql( $this->get_param("dfrom") . ($this->get_param("tfrom")?' '.$this->get_param("tfrom"):'') )."')";
-        if ($this->get_param("dto")) $cond .= " AND (`time` <= '".esc_sql($this->get_param("dto") . (@$this->get_param("tto")?' '.$this->get_param("tto"):' 23:59:59') )."')";
-        if ($this->item > 0) $cond .= " AND formid=".intval($this->item);
+        $params = array();
+        if ($this->get_param("search")) {
+            $like = '%' . $wpdb->esc_like(sanitize_text_field($this->get_param("search"))) . '%';
+            $cond .= ' AND (data LIKE %s OR posted_data LIKE %s)';
+            $params[] = $like;
+            $params[] = $like;
+        }
+        if ($this->get_param("dfrom")) {
+            $tfrom = $this->get_param("tfrom") ? ' ' . sanitize_text_field($this->get_param("tfrom")) : '';
+            $cond .= ' AND (`time` >= %s)';
+            $params[] = sanitize_text_field($this->get_param("dfrom")) . $tfrom;
+        }
+        if ($this->get_param("dto")) {
+            $tto = $this->get_param("tto") ? ' ' . sanitize_text_field($this->get_param("tto")) : ' 23:59:59';
+            $cond .= ' AND (`time` <= %s)';
+            $params[] = sanitize_text_field($this->get_param("dto")) . $tto;
+        }
+        if ($this->item > 0) {
+            $cond .= ' AND formid = %d';
+            $params[] = $this->item;
+        }
 
-        $events = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_messages." WHERE 1=1 ".$cond." ORDER BY `time` DESC" );
+        $sql = "SELECT * FROM " . $wpdb->prefix . $this->table_messages . " WHERE 1=1 " . $cond . " ORDER BY `time` DESC";
+        $events = !empty($params) ? $wpdb->get_results($wpdb->prepare($sql, $params)) : $wpdb->get_results($sql);
 
         if ($this->include_user_data_csv)
             $fields = array("ID","Form ID",  "IP Address", "email");
@@ -1325,7 +1402,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             else
                 $value = array($item->id,$this->get_option('form_name',''), $item->time, $item->notifyto);
             if ($item->posted_data)
-                $data = unserialize($item->posted_data);
+                $data = @unserialize($item->posted_data, array('allowed_classes' => false));
             else
                 $data = array();
 
@@ -1363,7 +1440,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                 if (!isset($item[$i]))
                     $item[$i] = '';
                 if (is_array($item[$i]))
-                    $item[$i] = implode($item[$i],',');
+                    $item[$i] = implode(',', $item[$i]);
                 $item[$i] = $this->encodeFormula(iconv("utf-8", "ISO-8859-1//TRANSLIT//IGNORE", $item[$i]));
                 echo '"'.str_replace('"','""', $this->clean_csv_value($item[$i])).'",';
             }

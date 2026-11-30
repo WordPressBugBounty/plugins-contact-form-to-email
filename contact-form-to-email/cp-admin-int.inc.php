@@ -14,9 +14,13 @@ if ( ! current_user_can( 'edit_pages' ) ) {
     wp_die( __('You do not have sufficient permissions to access this page.', 'contact-form-to-email') );
 }
 
-$nonce = wp_create_nonce( 'cfpoll_update_actions_post' );
+$this->item = isset($_GET["cal"]) ? intval($_GET["cal"]) : 0;
+if ( $this->item <= 0 ) {
+    echo 'Direct access not allowed.';
+    exit;
+}
 
-$this->item = intval($_GET["cal"]);
+$nonce = wp_create_nonce( 'cfpoll_update_actions_post_' . intval($this->item) );
     
 if (!defined('CP_CFEMAIL_DEFAULT_fp_from_email'))
     define('CP_CFEMAIL_DEFAULT_fp_from_email', get_the_author_meta('user_email', get_current_user_id()) );
