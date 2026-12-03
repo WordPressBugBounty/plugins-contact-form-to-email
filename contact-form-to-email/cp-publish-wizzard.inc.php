@@ -379,6 +379,19 @@ if ( empty( $this->item ) && ! empty( $myrows ) ) {
     .cfte-url-box a:hover {
         text-decoration: underline;
     }
+    .cfte-error-notice {
+        background: var(--cfte-danger-bg);
+        border: 1px solid #fecaca;
+        border-radius: var(--cfte-radius-sm);
+        padding: 14px 18px;
+        font-size: 13.5px;
+        color: #991b1b;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 500;
+    }
     .cfte-draft-notice {
         background: var(--cfte-warning-bg);
         border: 1px solid #fde68a;
@@ -426,45 +439,60 @@ if ( empty( $this->item ) && ! empty( $myrows ) ) {
         <input name="cp_contactformtoemail_do_action_loaded" type="hidden" value="wizard" />
         <input name="anonce" type="hidden" value="<?php echo esc_attr( $nonce ); ?>" />
 
-        <?php if ( $this->get_param( 'cp_contactformtoemail_do_action_loaded' ) == 'wizard' ) : 
-            $cal_id = intval( $this->get_param( 'cp_contactformtoemail_id' ) );
+        <?php if ( ! empty( $this->publishError ) ) : ?>
+            <div class="cfte-error-notice">
+                <span>⚠️</span>
+                <span><?php echo esc_html( $this->publishError ); ?></span>
+            </div>
+        <?php endif; ?>
+
+        <?php if ( $this->get_param( 'cp_contactformtoemail_do_action_loaded' ) == 'wizard' && empty( $this->publishError ) && ! empty( $this->postURL ) ) : 
+            $cal_id   = intval( $this->get_param( 'cp_contactformtoemail_id' ) );
+            $is_draft = ( isset( $this->postStatus ) && $this->postStatus === 'draft' );
         ?>
             <!-- Post-Publish Success Screen -->
             <div class="cfte-success-card">
                 <div class="cfte-success-header">
                     <span class="cfte-success-icon">✓</span>
                     <div>
-                        <h2><?php esc_html_e( 'Great! Form Successfully Published', 'contact-form-to-email' ); ?></h2>
-                        <p class="cfte-subtitle"><?php esc_html_e( 'Your contact form has been embedded and is ready to receive submissions.', 'contact-form-to-email' ); ?></p>
+                        <h2><?php echo $is_draft ? esc_html__( 'Draft Created With Your Contact Form!', 'contact-form-to-email' ) : esc_html__( 'Great! Form Successfully Published', 'contact-form-to-email' ); ?></h2>
+                        <p class="cfte-subtitle"><?php echo $is_draft ? esc_html__( 'Your contact form has been inserted into a private draft so you can preview it before going live.', 'contact-form-to-email' ) : esc_html__( 'Your contact form is live and ready to receive submissions.', 'contact-form-to-email' ); ?></p>
                     </div>
                 </div>
 
                 <div class="cfte-url-box">
-                    <span><?php esc_html_e( 'Published destination URL:', 'contact-form-to-email' ); ?></span>
+                    <span><?php echo $is_draft ? esc_html__( 'Preview URL:', 'contact-form-to-email' ) : esc_html__( 'Live Page URL:', 'contact-form-to-email' ); ?></span>
                     <a href="<?php echo esc_url( $this->postURL ); ?>" target="_blank" rel="noopener noreferrer">
                         <?php echo esc_html( $this->postURL ); ?> &#8599;
                     </a>
                 </div>
 
                 <div style="display:flex;flex-wrap:wrap;gap:12px;">
-                    <button class="cfte-btn cfte-btn-primary" type="button" onclick="window.open('<?php echo esc_js( $this->postURL ); ?>', '_blank');">
-                        🌐 <?php esc_html_e( 'View the Published Contact Form', 'contact-form-to-email' ); ?>
-                    </button>
-                    <button class="cfte-btn cfte-btn-secondary" type="button" onclick="window.location.href='?page=<?php echo esc_js( $this->menu_parameter ); ?>&cal=<?php echo intval( $cal_id ); ?>';">
+                    <a class="cfte-btn cfte-btn-primary" href="<?php echo esc_url( $this->postURL ); ?>" target="_blank" rel="noopener noreferrer">
+                        🌐 <?php echo $is_draft ? esc_html__( 'Preview Draft Page', 'contact-form-to-email' ) : esc_html__( 'View Page', 'contact-form-to-email' ); ?> &#8599;
+                    </a>
+                    <?php if ( ! empty( $this->postEditURL ) ) : ?>
+                        <a class="cfte-btn cfte-btn-soft" href="<?php echo esc_url( $this->postEditURL ); ?>">
+                            ✏️ <?php esc_html_e( 'Edit Page in WordPress', 'contact-form-to-email' ); ?>
+                        </a>
+                    <?php endif; ?>
+                    <a class="cfte-btn cfte-btn-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . $this->menu_parameter . '&cal=' . intval( $cal_id ) ) ); ?>">
                         ⚙️ <?php esc_html_e( 'Edit Form Settings', 'contact-form-to-email' ); ?>
-                    </button>
+                    </a>
                     <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . $this->menu_parameter ) ); ?>" class="cfte-btn cfte-btn-secondary">
-                        🗂️ <?php esc_html_e( 'Return to Forms List', 'contact-form-to-email' ); ?>
+                        🗂️ <?php esc_html_e( 'All Forms', 'contact-form-to-email' ); ?>
                     </a>
                 </div>
 
+                <?php if ( $is_draft ) : ?>
                 <div class="cfte-draft-notice">
                     <span>💡</span>
                     <div>
-                        <strong><?php esc_html_e( 'Note:', 'contact-form-to-email' ); ?></strong>
-                        <?php esc_html_e( 'If the form was placed into a new draft page or post, remember to publish that page when you are ready for visitors to see it.', 'contact-form-to-email' ); ?>
+                        <strong><?php esc_html_e( 'Draft Reminder:', 'contact-form-to-email' ); ?></strong>
+                        <?php esc_html_e( 'This page is currently saved as a draft. Click "Edit Page in WordPress" and hit Publish when you are ready for visitors to see it.', 'contact-form-to-email' ); ?>
                     </div>
                 </div>
+                <?php endif; ?>
             </div>
 
         <?php else : ?>
@@ -545,6 +573,22 @@ if ( empty( $this->item ) && ! empty( $myrows ) ) {
                                     echo '<option value="' . esc_attr( $p->ID ) . '">' . esc_html( $p->post_title ) . '</option>';
                                 }
                                 ?>
+                            </select>
+                        </div>
+
+                        <div class="cfte-field" id="embedplacement_row" style="display:none;">
+                            <label for="embedplacement"><?php esc_html_e( '4. Where in the page should the form be added?', 'contact-form-to-email' ); ?></label>
+                            <select name="embedplacement" id="embedplacement">
+                                <option value="bottom" selected><?php esc_html_e( 'At the bottom of the page (Recommended)', 'contact-form-to-email' ); ?></option>
+                                <option value="top"><?php esc_html_e( 'At the top of the page', 'contact-form-to-email' ); ?></option>
+                            </select>
+                        </div>
+
+                        <div class="cfte-field" id="embedmode_row">
+                            <label for="embedmode"><?php esc_html_e( 'Embed Format', 'contact-form-to-email' ); ?></label>
+                            <select name="embedmode" id="embedmode">
+                                <option value="block" selected><?php esc_html_e( 'WordPress Block (Recommended for Block Editor)', 'contact-form-to-email' ); ?></option>
+                                <option value="shortcode"><?php esc_html_e( 'Classic Shortcode (Best for Classic Editor / Page Builders)', 'contact-form-to-email' ); ?></option>
                             </select>
                         </div>
 
@@ -677,5 +721,30 @@ function mvpublish_displayoption(sel) {
     document.getElementById("publishstatus_row").style.display = (val === '0' || val === '1') ? '' : 'none';
     document.getElementById("select_page_row").style.display = (val === '2') ? '' : 'none';
     document.getElementById("select_post_row").style.display = (val === '3') ? '' : 'none';
+    document.getElementById("embedplacement_row").style.display = (val === '2' || val === '3') ? '' : 'none';
 }
+
+(function() {
+    var form = document.getElementById('regForm');
+    if (!form) return;
+    form.addEventListener('submit', function(e) {
+        var whereto = document.getElementById('whereto');
+        if (!whereto) return;
+        if (whereto.value === '2') {
+            var pageSel = document.getElementById('publishpage');
+            if (!pageSel || !pageSel.value || pageSel.value === '0') {
+                e.preventDefault();
+                alert('<?php echo esc_js( __( 'Please select an existing page first.', 'contact-form-to-email' ) ); ?>');
+                if (pageSel) pageSel.focus();
+            }
+        } else if (whereto.value === '3') {
+            var postSel = document.getElementById('publishpost');
+            if (!postSel || !postSel.value) {
+                e.preventDefault();
+                alert('<?php echo esc_js( __( 'Please select an existing post first.', 'contact-form-to-email' ) ); ?>');
+                if (postSel) postSel.focus();
+            }
+        }
+    });
+})();
 </script>

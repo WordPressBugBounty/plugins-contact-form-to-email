@@ -16,6 +16,16 @@ if ( ! current_user_can( 'edit_pages' ) ) {
 
 global $wpdb;
 $message = "";
+$error_message = "";
+
+// Determine active view tab (forms | tools | addons)
+if ( ! isset( $cfte_active_tab ) || ! in_array( $cfte_active_tab, array( 'forms', 'tools', 'addons' ), true ) ) {
+    $cfte_active_tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'forms';
+    if ( ! in_array( $cfte_active_tab, array( 'forms', 'tools', 'addons' ), true ) ) {
+        $cfte_active_tab = 'forms';
+    }
+}
+
 if (isset($_GET['a']) && $_GET['a'] == '1')
 {
     $verify_nonce = wp_verify_nonce( $_GET['rsave'], 'cfte_update_actions_plist');
@@ -25,67 +35,20 @@ if (isset($_GET['a']) && $_GET['a'] == '1')
         return;
     }    
     
-    $default_from = strtolower(get_the_author_meta('user_email', get_current_user_id()));
-    $domain = str_replace('www.','', strtolower($_SERVER["HTTP_HOST"]));                                  
-    while (substr_count($domain,".") > 1)
-        $domain = substr($domain, strpos($domain, ".")+1);                
-    $pos = strpos($default_from, $domain);
-    if (substr_count($domain,".") == 1 && $pos === false)
-        define('CP_CFEMAIL_DEFAULT_fp_from_email', 'admin@'.$domain );
-    else    
-        define('CP_CFEMAIL_DEFAULT_fp_from_email', $default_from );
-    
-
-    define('CP_CFEMAIL_DEFAULT_fp_destination_emails', get_the_author_meta('user_email', get_current_user_id()));
-    
-    $this->add_field_verify($wpdb->prefix.$this->table_items, "cv_enable_captchaintelligent", "VARCHAR(10)");
-    
-    $wpdb->insert( $wpdb->prefix.$this->table_items, array( 
-                                      'form_name' => stripcslashes(sanitize_text_field($_GET["name"])),
-
-                                      'form_structure' => CP_CFEMAIL_DEFAULT_form_structure,
-
-                                      'fp_from_email' => $this->get_option('fp_from_email', CP_CFEMAIL_DEFAULT_fp_from_email),
-                                      'fp_destination_emails' => $this->get_option('fp_destination_emails', CP_CFEMAIL_DEFAULT_fp_destination_emails),
-                                      'fp_subject' => $this->get_option('fp_subject', CP_CFEMAIL_DEFAULT_fp_subject),
-                                      'fp_inc_additional_info' => $this->get_option('fp_inc_additional_info', CP_CFEMAIL_DEFAULT_fp_inc_additional_info),
-                                      'fp_return_page' => $this->get_option('fp_return_page', CP_CFEMAIL_DEFAULT_fp_return_page),
-                                      'fp_message' => $this->get_option('fp_message', CP_CFEMAIL_DEFAULT_fp_message),
-                                      'fp_emailformat' => $this->get_option('fp_emailformat', CP_CFEMAIL_DEFAULT_email_format),
-
-                                      'cu_enable_copy_to_user' => $this->get_option('cu_enable_copy_to_user', CP_CFEMAIL_DEFAULT_cu_enable_copy_to_user),
-                                      'cu_user_email_field' => $this->get_option('cu_user_email_field', CP_CFEMAIL_DEFAULT_cu_user_email_field),
-                                      'cu_subject' => $this->get_option('cu_subject', CP_CFEMAIL_DEFAULT_cu_subject),
-                                      'cu_message' => $this->get_option('cu_message', CP_CFEMAIL_DEFAULT_cu_message),
-                                      'cu_emailformat' => $this->get_option('cu_emailformat', CP_CFEMAIL_DEFAULT_email_format),
-
-                                      'vs_use_validation' => $this->get_option('vs_use_validation', CP_CFEMAIL_DEFAULT_vs_use_validation),
-                                      'vs_text_is_required' => $this->get_option('vs_text_is_required', CP_CFEMAIL_DEFAULT_vs_text_is_required),
-                                      'vs_text_is_email' => $this->get_option('vs_text_is_email', CP_CFEMAIL_DEFAULT_vs_text_is_email),
-                                      'vs_text_datemmddyyyy' => $this->get_option('vs_text_datemmddyyyy', CP_CFEMAIL_DEFAULT_vs_text_datemmddyyyy),
-                                      'vs_text_dateddmmyyyy' => $this->get_option('vs_text_dateddmmyyyy', CP_CFEMAIL_DEFAULT_vs_text_dateddmmyyyy),
-                                      'vs_text_number' => $this->get_option('vs_text_number', CP_CFEMAIL_DEFAULT_vs_text_number),
-                                      'vs_text_digits' => $this->get_option('vs_text_digits', CP_CFEMAIL_DEFAULT_vs_text_digits),
-                                      'vs_text_max' => $this->get_option('vs_text_max', CP_CFEMAIL_DEFAULT_vs_text_max),
-                                      'vs_text_min' => $this->get_option('vs_text_min', CP_CFEMAIL_DEFAULT_vs_text_min),                                       
-
-                                      'cv_enable_captcha' => $this->get_option('cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha),
-                                      'cv_enable_captchaintelligent' => $this->get_option('cv_enable_captchaintelligent', CP_CFEMAIL_DEFAULT_cv_enable_captchainvisible),
-                                      'cv_width' => $this->get_option('cv_width', CP_CFEMAIL_DEFAULT_cv_width),
-                                      'cv_height' => $this->get_option('cv_height', CP_CFEMAIL_DEFAULT_cv_height),
-                                      'cv_chars' => $this->get_option('cv_chars', CP_CFEMAIL_DEFAULT_cv_chars),
-                                      'cv_font' => $this->get_option('cv_font', CP_CFEMAIL_DEFAULT_cv_font),
-                                      'cv_min_font_size' => $this->get_option('cv_min_font_size', CP_CFEMAIL_DEFAULT_cv_min_font_size),
-                                      'cv_max_font_size' => $this->get_option('cv_max_font_size', CP_CFEMAIL_DEFAULT_cv_max_font_size),
-                                      'cv_noise' => $this->get_option('cv_noise', CP_CFEMAIL_DEFAULT_cv_noise),
-                                      'cv_noise_length' => $this->get_option('cv_noise_length', CP_CFEMAIL_DEFAULT_cv_noise_length),
-                                      'cv_background' => $this->get_option('cv_background', CP_CFEMAIL_DEFAULT_cv_background),
-                                      'cv_border' => $this->get_option('cv_border', CP_CFEMAIL_DEFAULT_cv_border),
-                                      'cv_text_enter_valid_captcha' => $this->get_option('cv_text_enter_valid_captcha', CP_CFEMAIL_DEFAULT_cv_text_enter_valid_captcha)
-                                     )
-                      );   
-    
-    $message = __("Item added", "contact-form-to-email");
+    $new_form_name = isset($_GET["name"]) ? trim( stripcslashes( sanitize_text_field( $_GET["name"] ) ) ) : '';
+    if ( $new_form_name === '' ) {
+        $error_message = __( 'Please enter a name for your new form.', 'contact-form-to-email' );
+    } else {
+        $this->ensure_form_table_columns();
+        $inserted = $wpdb->insert( $wpdb->prefix.$this->table_items, $this->get_default_form_data( $new_form_name, false ) );
+        if ( $inserted && ! empty( $wpdb->insert_id ) ) {
+            $edit_url = admin_url( 'admin.php?page=' . $this->menu_parameter . '&cal=' . intval( $wpdb->insert_id ) . '&created=1' );
+            echo '<script type="text/javascript">window.location.href=' . wp_json_encode( $edit_url ) . ';</script>';
+            echo '<noscript><meta http-equiv="refresh" content="0;url=' . esc_url( $edit_url ) . '" /></noscript>';
+            return;
+        }
+        $message = __("Item added", "contact-form-to-email");
+    }
 } 
 else if (isset($_GET['u']) && $_GET['u'] != '')
 {    
@@ -95,8 +58,11 @@ else if (isset($_GET['u']) && $_GET['u'] != '')
         echo 'Error: Form cannot be authenticated (nonce failed). Please contact our <a href="https://form2email.dwbooster.com/contact-us">support service</a> for verification and solution. Thank you.';
         return;
     }       
-    $wpdb->query( $wpdb->prepare( 'UPDATE `'.$wpdb->prefix.$this->table_items.'` SET form_name=%s WHERE id=%d', sanitize_text_field($_GET["name"]), intval($_GET['u']) ) );
-    $message = __("Item updated", "contact-form-to-email");        
+    $updated_name = isset($_GET["name"]) ? trim( sanitize_text_field( $_GET["name"] ) ) : '';
+    if ( $updated_name !== '' ) {
+        $wpdb->query( $wpdb->prepare( 'UPDATE `'.$wpdb->prefix.$this->table_items.'` SET form_name=%s WHERE id=%d', $updated_name, intval($_GET['u']) ) );
+        $message = __("Item updated", "contact-form-to-email");
+    }
 }
 else if (isset($_GET['d']) && $_GET['d'] != '')
 {    
@@ -152,6 +118,7 @@ else if (isset($_GET['ac']) && $_GET['ac'] == 'st')
             }
         }
     }
+    $cfte_active_tab = 'tools';
     $message = __("Troubleshoot settings updated", "contact-form-to-email");
 } 
 else if (isset($_POST["cp_cfte_rep_enable"]))
@@ -170,14 +137,45 @@ else if (isset($_POST["cp_cfte_rep_enable"]))
     update_option( 'cp_cfte_rep_subject', sanitize_text_field($_POST["cp_cfte_rep_subject"]));
     update_option( 'cp_cfte_rep_emailformat', sanitize_text_field($_POST["cp_cfte_rep_emailformat"]));
     update_option( 'cp_cfte_rep_message', sanitize_text_field($_POST["cp_cfte_rep_message"]));
+    $cfte_active_tab = 'tools';
     $message = __("Report settings updated", "contact-form-to-email");
 }
 
 if (isset($_GET["confirm"]))
     $message = __('Settings updated', 'contact-form-to-email');
 
-$nonce  = wp_create_nonce( 'cfte_update_actions_plist' );
-$myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items );
+$nonce           = wp_create_nonce( 'cfte_update_actions_plist' );
+$quickstart_nonce = wp_create_nonce( 'cfte_quickstart_nonce' );
+$myrows          = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items );
+$first_form_id   = ! empty( $myrows ) ? intval( $myrows[0]->id ) : 1;
+
+// Per-form message counts for clean badges
+$msg_counts = array();
+$total_messages = 0;
+$count_rows = $wpdb->get_results( "SELECT formid, COUNT(id) AS cnt FROM " . $wpdb->prefix . $this->table_messages . " GROUP BY formid" );
+if ( is_array( $count_rows ) ) {
+    foreach ( $count_rows as $cr ) {
+        $msg_counts[ intval( $cr->formid ) ] = intval( $cr->cnt );
+        $total_messages += intval( $cr->cnt );
+    }
+}
+
+// 3-Step Quickstart Checklist state
+$show_quickstart = ( $cfte_active_tab === 'forms' && get_option( 'cfte_quickstart_dismissed', '0' ) !== '1' );
+$step_customized = ( get_option( 'cfte_onboarding_form_saved', '0' ) === '1' );
+$step_published  = ( get_option( 'cfte_onboarding_published', '0' ) === '1' );
+if ( ! $step_published && $show_quickstart ) {
+    $embedded = $wpdb->get_var(
+        "SELECT ID FROM {$wpdb->posts} WHERE post_status IN ('publish','draft','private') AND post_type IN ('page','post') AND (post_content LIKE '%[CONTACT_FORM_TO_EMAIL%' OR post_content LIKE '%cfte/form-rendering%') LIMIT 1"
+    );
+    if ( ! empty( $embedded ) ) {
+        $step_published = true;
+        update_option( 'cfte_onboarding_published', '1' );
+    }
+}
+$step_tested = ( get_option( 'cfte_onboarding_email_tested', '0' ) === '1' || $total_messages > 0 );
+$completed_steps = ( $step_customized ? 1 : 0 ) + ( $step_published ? 1 : 0 ) + ( $step_tested ? 1 : 0 );
+$progress_pct    = intval( round( ( $completed_steps / 3 ) * 100 ) );
 ?>
 
 <style type="text/css">
@@ -228,6 +226,11 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
         box-shadow: var(--cfte-shadow);
         animation: cfteSlideDown 0.25s ease-out;
     }
+    .cfte-toast-error {
+        background: var(--cfte-danger-bg);
+        border-color: #fecaca;
+        color: #991b1b;
+    }
     @keyframes cfteSlideDown {
         from { opacity: 0; transform: translateY(-8px); }
         to { opacity: 1; transform: translateY(0); }
@@ -238,8 +241,8 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
         background: var(--cfte-surface);
         border: 1px solid var(--cfte-border);
         border-radius: var(--cfte-radius);
-        padding: 22px 26px;
-        margin-bottom: 24px;
+        padding: 20px 26px;
+        margin-bottom: 18px;
         box-shadow: var(--cfte-shadow);
         display: flex;
         flex-wrap: wrap;
@@ -280,6 +283,170 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
+    }
+
+    /* Native Sub-Navigation Bar */
+    .cfte-nav-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: var(--cfte-surface);
+        border: 1px solid var(--cfte-border);
+        border-radius: var(--cfte-radius);
+        padding: 8px;
+        margin-bottom: 22px;
+        box-shadow: var(--cfte-shadow);
+        flex-wrap: wrap;
+    }
+    .cfte-nav-links {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .cfte-nav-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 15px;
+        border-radius: var(--cfte-radius-sm);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--cfte-text-muted);
+        text-decoration: none;
+        transition: all 0.15s ease;
+    }
+    .cfte-nav-tab:hover {
+        background: var(--cfte-bg);
+        color: var(--cfte-text);
+    }
+    .cfte-nav-tab.is-active {
+        background: var(--cfte-primary);
+        color: #ffffff;
+        box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
+    }
+    .cfte-count-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: #e2e8f0;
+        color: var(--cfte-text);
+    }
+    .cfte-nav-tab.is-active .cfte-count-pill {
+        background: rgba(255, 255, 255, 0.25);
+        color: #ffffff;
+    }
+
+    /* 3-Step Quickstart Checklist */
+    .cfte-quickstart {
+        background: linear-gradient(135deg, #ffffff 0%, #f8faff 100%);
+        border: 1px solid #c7d2fe;
+        border-radius: var(--cfte-radius);
+        padding: 20px 24px;
+        margin-bottom: 24px;
+        box-shadow: var(--cfte-shadow);
+    }
+    .cfte-qs-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+    .cfte-qs-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--cfte-text);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .cfte-qs-progress-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .cfte-qs-bar {
+        width: 120px;
+        height: 8px;
+        background: #e2e8f0;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+    .cfte-qs-bar-fill {
+        height: 100%;
+        background: var(--cfte-success);
+        border-radius: 999px;
+        transition: width 0.3s ease;
+    }
+    .cfte-qs-steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 14px;
+    }
+    .cfte-qs-step {
+        background: #ffffff;
+        border: 1px solid var(--cfte-border);
+        border-radius: var(--cfte-radius-sm);
+        padding: 14px 16px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .cfte-qs-step.is-done {
+        border-color: #a7f3d0;
+        background: #f0fdf4;
+    }
+    .cfte-qs-step-info {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    .cfte-qs-check {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        flex-shrink: 0;
+        margin-top: 1px;
+        background: var(--cfte-primary-light);
+        color: var(--cfte-primary);
+        border: 1px solid #c7d2fe;
+    }
+    .cfte-qs-step.is-done .cfte-qs-check {
+        background: var(--cfte-success);
+        color: #ffffff;
+        border-color: var(--cfte-success);
+    }
+    .cfte-qs-step strong {
+        display: block;
+        font-size: 13.5px;
+        color: var(--cfte-text);
+        margin-bottom: 2px;
+    }
+    .cfte-qs-step.is-done strong {
+        text-decoration: line-through;
+        color: #065f46;
+    }
+    .cfte-qs-step p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--cfte-text-muted);
+        line-height: 1.4;
     }
 
     /* Buttons */
@@ -329,16 +496,6 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
         color: #ffffff;
         border-color: var(--cfte-primary);
     }
-    .cfte-btn-danger {
-        background: var(--cfte-danger-bg);
-        color: #dc2626;
-        border-color: #fecaca;
-    }
-    .cfte-btn-danger:hover {
-        background: var(--cfte-danger);
-        color: #ffffff;
-        border-color: var(--cfte-danger);
-    }
 
     /* Cards */
     .cfte-card,
@@ -348,7 +505,7 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
         border-radius: var(--cfte-radius);
         box-shadow: var(--cfte-shadow);
         margin-bottom: 24px;
-        overflow: hidden;
+        overflow: visible;
     }
     .cfte-card-header,
     .cfte-admin-wrap .postbox > .hndle {
@@ -365,6 +522,7 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
         flex-wrap: wrap;
         gap: 12px;
         cursor: default;
+        border-radius: var(--cfte-radius) var(--cfte-radius) 0 0;
     }
     .cfte-card-desc {
         margin: 3px 0 0;
@@ -409,7 +567,7 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
 
     /* Table */
     .cfte-table-wrap {
-        overflow-x: auto;
+        overflow: visible;
     }
     .cfte-table {
         width: 100%;
@@ -452,6 +610,24 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
         font-size: 12.5px;
         color: var(--cfte-text-muted);
     }
+    .cfte-form-name-link {
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--cfte-text);
+        text-decoration: none;
+    }
+    .cfte-form-name-link:hover {
+        color: var(--cfte-primary);
+    }
+    .cfte-rename-inline {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+    }
+    .cfte-rename-inline.is-open {
+        display: flex;
+    }
 
     /* Shortcode Pill */
     .cfte-shortcode-pill {
@@ -490,14 +666,89 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
     .cfte-actions-wrap {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 8px;
         align-items: center;
+    }
+
+    /* Overflow Dropdown Menu */
+    .cfte-dropdown {
+        position: relative;
+        display: inline-block;
+    }
+    .cfte-dropdown-trigger {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border-radius: var(--cfte-radius-sm);
+        background: #ffffff;
+        border: 1px solid var(--cfte-border);
+        color: var(--cfte-text-muted);
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+    }
+    .cfte-dropdown-trigger:hover {
+        background: var(--cfte-bg);
+        color: var(--cfte-text);
+        border-color: #cbd5e1;
+    }
+    .cfte-dropdown-menu {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        min-width: 170px;
+        background: #ffffff;
+        border: 1px solid var(--cfte-border);
+        border-radius: var(--cfte-radius-sm);
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14);
+        padding: 6px;
+        z-index: 100;
+    }
+    .cfte-dropdown.is-open .cfte-dropdown-menu {
+        display: block;
+    }
+    .cfte-dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 8px 10px;
+        border: none;
+        background: transparent;
+        border-radius: 6px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--cfte-text);
+        text-align: left;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .cfte-dropdown-item:hover {
+        background: var(--cfte-bg);
+        color: var(--cfte-primary);
+    }
+    .cfte-dropdown-item.is-danger {
+        color: #dc2626;
+    }
+    .cfte-dropdown-item.is-danger:hover {
+        background: var(--cfte-danger-bg);
+        color: #b91c1c;
+    }
+    .cfte-dropdown-sep {
+        height: 1px;
+        background: #f1f5f9;
+        margin: 4px 0;
     }
 
     /* Grids & Fields */
     .cfte-grid-2 {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
         gap: 24px;
     }
     .cfte-grid-3 {
@@ -529,21 +780,6 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
-    }
-
-    /* Alert Callout */
-    .cfte-alert-info {
-        background: #eff6ff;
-        border: 1px solid #bfdbfe;
-        color: #1e40af;
-        padding: 12px 16px;
-        border-radius: var(--cfte-radius-sm);
-        font-size: 13px;
-        line-height: 1.5;
-        margin-bottom: 20px;
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
     }
 
     /* Add-ons Showcase Grid */
@@ -613,22 +849,62 @@ $myrows = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items 
 <script type="text/javascript">
 function cp_addItem()
 {
-    var calname = document.getElementById("cp_itemname").value;
-    document.location = 'admin.php?page=<?php echo esc_js($this->menu_parameter); ?>&rsave=<?php echo esc_js($nonce); ?>&a=1&r='+Math.random()+'&name='+encodeURIComponent(calname);       
+    var input = document.getElementById("cp_itemname");
+    var calname = input ? input.value.trim() : '';
+    if (!calname) {
+        if (input) {
+            input.focus();
+            input.style.borderColor = '#ef4444';
+        }
+        alert('<?php echo esc_js(__('Please enter a name for your new form.', 'contact-form-to-email')); ?>');
+        return false;
+    }
+    document.location = 'admin.php?page=<?php echo esc_js($this->menu_parameter); ?>&rsave=<?php echo esc_js($nonce); ?>&a=1&r='+Math.random()+'&name='+encodeURIComponent(calname);
+    return false;
+}
+
+function cp_openRename(id)
+{
+    cfteCloseDropdowns();
+    var box = document.getElementById("cfte_rename_box_" + id);
+    var label = document.getElementById("cfte_name_display_" + id);
+    if (box && label) {
+        label.style.display = 'none';
+        box.classList.add('is-open');
+        var inp = document.getElementById("calname_" + id);
+        if (inp) { inp.focus(); inp.select(); }
+    }
+}
+
+function cp_cancelRename(id)
+{
+    var box = document.getElementById("cfte_rename_box_" + id);
+    var label = document.getElementById("cfte_name_display_" + id);
+    if (box && label) {
+        box.classList.remove('is-open');
+        label.style.display = '';
+    }
 }
 
 function cp_updateItem(id, btn)
 {
-    var calname = document.getElementById("calname_"+id).value;    
+    var inp = document.getElementById("calname_" + id);
+    var calname = inp ? inp.value.trim() : '';
+    if (!calname) {
+        if (inp) inp.focus();
+        return;
+    }
     var url = 'admin.php?page=<?php echo esc_js($this->menu_parameter); ?>&rsave=<?php echo esc_js($nonce); ?>&u='+id+'&r='+Math.random()+'&name='+encodeURIComponent(calname);
     if (typeof jQuery !== 'undefined' && btn) {
         var $btn = jQuery(btn);
         $btn.prop('disabled', true);
         jQuery.get(url, function() {
             $btn.prop('disabled', false);
-            var check = jQuery('<span style="color:#10b981; margin-left:4px; font-weight:bold;">&#10003;</span>');
-            $btn.after(check);
-            setTimeout(function() { check.fadeOut(400, function() { jQuery(this).remove(); }); }, 1800);
+            var label = document.getElementById("cfte_name_display_" + id);
+            if (label) {
+                label.textContent = calname;
+            }
+            cp_cancelRename(id);
         });
     } else {
         document.location = url;
@@ -667,6 +943,7 @@ function cp_viewReport(id)
 
 function cp_deleteItem(id, btn)
 {
+    cfteCloseDropdowns();
     if (confirm('<?php echo esc_js(__('Are you sure that you want to delete this item?', 'contact-form-to-email')); ?>'))
     {        
         var url = 'admin.php?page=<?php echo esc_js($this->menu_parameter); ?>&rsave=<?php echo esc_js($nonce); ?>&d='+id+'&r='+Math.random();
@@ -688,7 +965,7 @@ function cp_updateConfig()
     {        
         var scr = document.getElementById("ccscriptload").value;    
         var chs = document.getElementById("cccharsets").value;    
-        document.location = 'admin.php?page=<?php echo esc_js($this->menu_parameter); ?>&rsave=<?php echo esc_js($nonce); ?>&ac=st&scr='+scr+'&chs='+chs+'&r='+Math.random();
+        document.location = 'admin.php?page=<?php echo esc_js($this->menu_parameter); ?>_tools&rsave=<?php echo esc_js($nonce); ?>&ac=st&scr='+scr+'&chs='+chs+'&r='+Math.random();
     }    
 }
 
@@ -718,11 +995,48 @@ function cfte_copy_shortcode(text, btn)
         document.body.removeChild(ta);
     }
 }
+
+function cfteCloseDropdowns() {
+    var openMenus = document.querySelectorAll('.cfte-dropdown.is-open');
+    for (var i = 0; i < openMenus.length; i++) {
+        openMenus[i].classList.remove('is-open');
+    }
+}
+
+function cfteToggleDropdown(btn, evt) {
+    if (evt) evt.stopPropagation();
+    var parent = btn.closest('.cfte-dropdown');
+    var wasOpen = parent.classList.contains('is-open');
+    cfteCloseDropdowns();
+    if (!wasOpen) {
+        parent.classList.add('is-open');
+    }
+}
+
+document.addEventListener('click', function() {
+    cfteCloseDropdowns();
+});
+
+function cfteDismissQuickstart() {
+    var el = document.getElementById('cfteQuickstartBanner');
+    if (el) el.style.display = 'none';
+    if (typeof jQuery !== 'undefined' && typeof ajaxurl !== 'undefined') {
+        jQuery.post(ajaxurl, {
+            action: 'cfte_dismiss_quickstart',
+            nonce: '<?php echo esc_js( $quickstart_nonce ); ?>'
+        });
+    }
+}
 </script>
 
 <div class="wrap cfte-admin-wrap">
 
-    <?php if ($message && !isset($_GET['u']) && !isset($_GET['d'])) : ?>
+    <?php if ($error_message) : ?>
+    <div class="cfte-toast cfte-toast-error">
+        <span>⚠️ <strong><?php echo esc_html($error_message); ?></strong></span>
+        <button type="button" class="cfte-mini-btn" onclick="this.parentElement.style.display='none'">Dismiss</button>
+    </div>
+    <?php elseif ($message && !isset($_GET['u']) && !isset($_GET['d'])) : ?>
     <div id="setting-error-settings_updated" class="cfte-toast">
         <span>✅ <strong><?php echo esc_html($message); ?></strong></span>
         <button type="button" class="cfte-mini-btn" onclick="this.parentElement.style.display='none'">Dismiss</button>
@@ -736,16 +1050,10 @@ function cfte_copy_shortcode(text, btn)
                 ✉️ <?php echo esc_html($this->plugin_name); ?>
                 <span class="cfte-badge"><?php echo count($myrows); ?> <?php echo (count($myrows) === 1 ? __('Form', 'contact-form-to-email') : __('Forms', 'contact-form-to-email')); ?></span>
             </h1>
-            <p class="cfte-subtitle"><?php esc_html_e('Manage your contact forms, email notifications, submissions, analytics reports, and integrations.', 'contact-form-to-email'); ?></p>
+            <p class="cfte-subtitle"><?php esc_html_e('Create contact forms, manage submissions with AI-assisted replies, and monitor email deliverability.', 'contact-form-to-email'); ?></p>
         </div>
 
         <div class="cfte-header-actions">
-            <a href="admin.php?page=<?php echo esc_attr($this->menu_parameter); ?>&cal=0&list=1" class="cfte-btn cfte-btn-secondary">
-                📥 <?php esc_html_e('All Submissions', 'contact-form-to-email'); ?>
-            </a>
-            <a href="<?php echo esc_url($this->plugin_URL); ?>" target="_blank" rel="noopener noreferrer" class="cfte-btn cfte-btn-secondary">
-                📖 <?php esc_html_e('Help & Docs', 'contact-form-to-email'); ?>
-            </a>
             <a href="https://wordpress.org/support/plugin/contact-form-to-email#new-post" target="_blank" rel="noopener noreferrer" class="cfte-btn cfte-btn-secondary">
                 💬 <?php esc_html_e('Support', 'contact-form-to-email'); ?>
             </a>
@@ -755,15 +1063,110 @@ function cfte_copy_shortcode(text, btn)
         </div>
     </div>
 
+    <!-- Native Internal Navigation Tabs -->
+    <div class="cfte-nav-bar">
+        <div class="cfte-nav-links">
+            <a href="admin.php?page=<?php echo esc_attr($this->menu_parameter); ?>" class="cfte-nav-tab<?php echo ($cfte_active_tab === 'forms' ? ' is-active' : ''); ?>">
+                🗂️ <?php esc_html_e('All Forms', 'contact-form-to-email'); ?>
+            </a>
+            <a href="admin.php?page=<?php echo esc_attr($this->menu_parameter); ?>_messages" class="cfte-nav-tab">
+                📥 <?php esc_html_e('Messages', 'contact-form-to-email'); ?>
+                <?php if ($total_messages > 0) : ?>
+                    <span class="cfte-count-pill"><?php echo intval($total_messages); ?></span>
+                <?php endif; ?>
+            </a>
+            <a href="admin.php?page=<?php echo esc_attr($this->menu_parameter); ?>_reports" class="cfte-nav-tab">
+                📊 <?php esc_html_e('Reports', 'contact-form-to-email'); ?>
+            </a>
+            <a href="admin.php?page=<?php echo esc_attr($this->menu_parameter); ?>_tools" class="cfte-nav-tab<?php echo ($cfte_active_tab === 'tools' ? ' is-active' : ''); ?>">
+                🛠️ <?php esc_html_e('Settings & Tools', 'contact-form-to-email'); ?>
+            </a>
+            <a href="admin.php?page=<?php echo esc_attr($this->menu_parameter); ?>_addons" class="cfte-nav-tab<?php echo ($cfte_active_tab === 'addons' ? ' is-active' : ''); ?>">
+                🧩 <?php esc_html_e('Add-ons', 'contact-form-to-email'); ?>
+            </a>
+        </div>
+    </div>
+
     <div id="normal-sortables" class="meta-box-sortables">
+
+    <?php if ( $cfte_active_tab === 'forms' ) : ?>
+
+        <?php if ( $show_quickstart ) : ?>
+        <!-- 3-Step Quickstart Checklist -->
+        <div class="cfte-quickstart" id="cfteQuickstartBanner">
+            <div class="cfte-qs-top">
+                <h2 class="cfte-qs-title">
+                    🚀 <?php esc_html_e('Quickstart: Go Live in 3 Minutes', 'contact-form-to-email'); ?>
+                </h2>
+                <div class="cfte-qs-progress-wrap">
+                    <span style="font-size:12px;font-weight:600;color:var(--cfte-text-muted);">
+                        <?php echo sprintf( esc_html__( '%1$d of 3 completed', 'contact-form-to-email' ), $completed_steps ); ?>
+                    </span>
+                    <div class="cfte-qs-bar">
+                        <div class="cfte-qs-bar-fill" style="width: <?php echo intval( $progress_pct ); ?>%;"></div>
+                    </div>
+                    <button type="button" class="cfte-mini-btn" onclick="cfteDismissQuickstart();">
+                        <?php esc_html_e('Dismiss', 'contact-form-to-email'); ?>
+                    </button>
+                </div>
+            </div>
+
+            <div class="cfte-qs-steps">
+                <div class="cfte-qs-step<?php echo $step_customized ? ' is-done' : ''; ?>">
+                    <div class="cfte-qs-step-info">
+                        <span class="cfte-qs-check"><?php echo $step_customized ? '✓' : '1'; ?></span>
+                        <div>
+                            <strong><?php esc_html_e('Customize your form', 'contact-form-to-email'); ?></strong>
+                            <p><?php esc_html_e('Review fields, labels, and destination email address.', 'contact-form-to-email'); ?></p>
+                        </div>
+                    </div>
+                    <a href="admin.php?page=<?php echo esc_attr($this->menu_parameter); ?>&cal=<?php echo intval($first_form_id); ?>" class="cfte-btn <?php echo $step_customized ? 'cfte-btn-secondary' : 'cfte-btn-primary'; ?>">
+                        <?php echo $step_customized ? esc_html__('Edit', 'contact-form-to-email') : esc_html__('Customize', 'contact-form-to-email'); ?>
+                    </a>
+                </div>
+
+                <div class="cfte-qs-step<?php echo $step_published ? ' is-done' : ''; ?>">
+                    <div class="cfte-qs-step-info">
+                        <span class="cfte-qs-check"><?php echo $step_published ? '✓' : '2'; ?></span>
+                        <div>
+                            <strong><?php esc_html_e('Publish it to a page (1-click)', 'contact-form-to-email'); ?></strong>
+                            <p><?php esc_html_e('Create a new Contact page or add the form to an existing page.', 'contact-form-to-email'); ?></p>
+                        </div>
+                    </div>
+                    <a href="admin.php?page=<?php echo esc_attr($this->menu_parameter); ?>&pwizard=1&cal=<?php echo intval($first_form_id); ?>" class="cfte-btn <?php echo $step_published ? 'cfte-btn-secondary' : 'cfte-btn-soft'; ?>">
+                        <?php echo $step_published ? esc_html__('Publish Again', 'contact-form-to-email') : esc_html__('Publish', 'contact-form-to-email'); ?>
+                    </a>
+                </div>
+
+                <div class="cfte-qs-step<?php echo $step_tested ? ' is-done' : ''; ?>">
+                    <div class="cfte-qs-step-info">
+                        <span class="cfte-qs-check"><?php echo $step_tested ? '✓' : '3'; ?></span>
+                        <div>
+                            <strong><?php esc_html_e('Send & verify a test email', 'contact-form-to-email'); ?></strong>
+                            <p><?php esc_html_e('Run the built-in diagnostic to confirm emails reach your inbox.', 'contact-form-to-email'); ?></p>
+                        </div>
+                    </div>
+                    <a href="admin.php?page=<?php echo esc_attr($this->menu_parameter); ?>&cal=<?php echo intval($first_form_id); ?>&run_diag=1" class="cfte-btn <?php echo $step_tested ? 'cfte-btn-secondary' : 'cfte-btn-soft'; ?>">
+                        <?php echo $step_tested ? esc_html__('Re-test', 'contact-form-to-email') : esc_html__('Run Test', 'contact-form-to-email'); ?>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
 
         <!-- Form List / Items List -->
         <div id="metabox_form_list" class="cfte-card">
             <div class="cfte-card-header">
                 <div>
-                    <h3 style="margin:0;font-size:16px;font-weight:700;">🗂️ <?php esc_html_e('Form List / Items List', 'contact-form-to-email'); ?></h3>
-                    <p class="cfte-card-desc"><?php esc_html_e('Configure form fields & email settings, view submitted messages, check conversion stats, or copy shortcodes.', 'contact-form-to-email'); ?></p>
+                    <h3 style="margin:0;font-size:16px;font-weight:700;">🗂️ <?php esc_html_e('Your Contact Forms', 'contact-form-to-email'); ?></h3>
+                    <p class="cfte-card-desc"><?php esc_html_e('Edit fields and email settings, view submitted messages, or publish a form to any page.', 'contact-form-to-email'); ?></p>
                 </div>
+                <form name="additem" onsubmit="return cp_addItem();" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <input type="text" name="cp_itemname" id="cp_itemname" placeholder="<?php esc_attr_e('New form name...', 'contact-form-to-email'); ?>" class="ahb-new-calendar" style="width:220px;" />
+                    <button type="submit" class="cfte-btn cfte-btn-primary">
+                        ➕ <?php esc_html_e('Create New Form', 'contact-form-to-email'); ?>
+                    </button>
+                </form>
             </div>
             <div class="cfte-table-wrap">
                 <table class="cfte-table ahb-calendars-list">  
@@ -771,34 +1174,29 @@ function cfte_copy_shortcode(text, btn)
                         <tr>
                             <th style="width:65px;"><?php esc_html_e('ID', 'contact-form-to-email'); ?></th>
                             <th style="min-width:220px;"><?php esc_html_e('Form Name', 'contact-form-to-email'); ?></th>
-                            <th><?php esc_html_e('Options & Actions', 'contact-form-to-email'); ?></th>
-                            <th style="width:280px;"><?php esc_html_e('Shortcode for Pages & Posts', 'contact-form-to-email'); ?></th>
+                            <th style="width:270px;"><?php esc_html_e('Shortcode', 'contact-form-to-email'); ?></th>
+                            <th><?php esc_html_e('Actions', 'contact-form-to-email'); ?></th>
                         </tr>
                     </thead>
                     <tbody>
                     <?php  
                     foreach ($myrows as $item) {
-                        $shortcode_str = '['.$this->shorttag.' id="'.intval($item->id).'"]';
+                        $form_id = intval($item->id);
+                        $shortcode_str = '['.$this->shorttag.' id="'.$form_id.'"]';
+                        $form_msg_count = isset($msg_counts[$form_id]) ? $msg_counts[$form_id] : 0;
                     ?>
                         <tr> 
                             <td>
-                                <span class="cfte-id-pill">#<?php echo intval($item->id); ?></span>
+                                <span class="cfte-id-pill">#<?php echo $form_id; ?></span>
                             </td>
                             <td>
-                                <input type="text" name="calname_<?php echo intval($item->id); ?>" id="calname_<?php echo intval($item->id); ?>" value="<?php echo esc_attr($item->form_name); ?>" />
-                            </td>
-                            <td>
-                                <div class="cfte-actions-wrap">
-                                    <input class="cfte-btn cfte-btn-secondary" type="button" name="calupdate_<?php echo intval($item->id); ?>" value="💾 <?php esc_attr_e('Rename', 'contact-form-to-email'); ?>" onclick="cp_updateItem(<?php echo intval($item->id); ?>, this);" /> 
-                                    <input class="cfte-btn cfte-btn-primary" type="button" name="calmanage_<?php echo intval($item->id); ?>" value="⚙️ <?php esc_attr_e('Edit & Settings', 'contact-form-to-email'); ?>" onclick="cp_manageSettings(<?php echo intval($item->id); ?>);" /> 
-                                    <?php if (current_user_can('manage_options')) { ?>
-                                        <input class="cfte-btn cfte-btn-soft" type="button" name="calpublish_<?php echo intval($item->id); ?>" value="🚀 <?php esc_attr_e('Publish', 'contact-form-to-email'); ?>" onclick="cp_publish(<?php echo intval($item->id); ?>);" />                              
-                                    <?php } ?>
-                                    <input class="cfte-btn cfte-btn-soft" type="button" name="calmessages_<?php echo intval($item->id); ?>" value="📩 <?php esc_attr_e('Messages', 'contact-form-to-email'); ?>" onclick="cp_viewMessages(<?php echo intval($item->id); ?>);" />
-                                    <input class="cfte-btn cfte-btn-secondary" type="button" name="caladdbk_<?php echo intval($item->id); ?>" value="➕ <?php esc_attr_e('Add Message', 'contact-form-to-email'); ?>" onclick="cp_addbk(<?php echo intval($item->id); ?>);" />                             
-                                    <input class="cfte-btn cfte-btn-secondary" type="button" name="calreport_<?php echo intval($item->id); ?>" value="📊 <?php esc_attr_e('Stats', 'contact-form-to-email'); ?>" onclick="cp_viewReport(<?php echo intval($item->id); ?>);" />                            
-                                    <input class="cfte-btn cfte-btn-secondary" type="button" name="calclone_<?php echo intval($item->id); ?>" value="📑 <?php esc_attr_e('Clone', 'contact-form-to-email'); ?>" onclick="cp_cloneItem(<?php echo intval($item->id); ?>);" />                             
-                                    <input class="cfte-btn cfte-btn-danger" type="button" name="caldelete_<?php echo intval($item->id); ?>" value="🗑️ <?php esc_attr_e('Delete', 'contact-form-to-email'); ?>" onclick="cp_deleteItem(<?php echo intval($item->id); ?>, this);" />                             
+                                <a href="admin.php?page=<?php echo esc_attr($this->menu_parameter); ?>&cal=<?php echo $form_id; ?>" class="cfte-form-name-link" id="cfte_name_display_<?php echo $form_id; ?>">
+                                    <?php echo esc_html($item->form_name); ?>
+                                </a>
+                                <div class="cfte-rename-inline" id="cfte_rename_box_<?php echo $form_id; ?>">
+                                    <input type="text" name="calname_<?php echo $form_id; ?>" id="calname_<?php echo $form_id; ?>" value="<?php echo esc_attr($item->form_name); ?>" style="max-width:200px;min-height:32px;padding:4px 8px;" />
+                                    <button type="button" class="cfte-btn cfte-btn-primary" style="padding:6px 10px;" onclick="cp_updateItem(<?php echo $form_id; ?>, this);"><?php esc_html_e('Save', 'contact-form-to-email'); ?></button>
+                                    <button type="button" class="cfte-btn cfte-btn-secondary" style="padding:6px 10px;" onclick="cp_cancelRename(<?php echo $form_id; ?>);"><?php esc_html_e('Cancel', 'contact-form-to-email'); ?></button>
                                 </div>
                             </td>
                             <td>
@@ -808,38 +1206,57 @@ function cfte_copy_shortcode(text, btn)
                                         <?php esc_html_e('Copy', 'contact-form-to-email'); ?>
                                     </button>
                                 </div>
-                            </td>          
+                            </td>
+                            <td>
+                                <div class="cfte-actions-wrap">
+                                    <button type="button" class="cfte-btn cfte-btn-primary" onclick="cp_manageSettings(<?php echo $form_id; ?>);">
+                                        ⚙️ <?php esc_html_e('Edit', 'contact-form-to-email'); ?>
+                                    </button>
+                                    <button type="button" class="cfte-btn cfte-btn-soft" onclick="cp_viewMessages(<?php echo $form_id; ?>);">
+                                        📩 <?php esc_html_e('Messages', 'contact-form-to-email'); ?>
+                                        <?php if ($form_msg_count > 0) : ?>
+                                            <span class="cfte-count-pill"><?php echo intval($form_msg_count); ?></span>
+                                        <?php endif; ?>
+                                    </button>
+                                    <?php if (current_user_can('manage_options')) : ?>
+                                        <button type="button" class="cfte-btn cfte-btn-secondary" onclick="cp_publish(<?php echo $form_id; ?>);">
+                                            🚀 <?php esc_html_e('Publish', 'contact-form-to-email'); ?>
+                                        </button>
+                                    <?php endif; ?>
+
+                                    <div class="cfte-dropdown">
+                                        <button type="button" class="cfte-dropdown-trigger" title="<?php esc_attr_e('More actions', 'contact-form-to-email'); ?>" onclick="cfteToggleDropdown(this, event);">&#8943;</button>
+                                        <div class="cfte-dropdown-menu" onclick="event.stopPropagation();">
+                                            <button type="button" class="cfte-dropdown-item" onclick="cp_openRename(<?php echo $form_id; ?>);">
+                                                ✏️ <?php esc_html_e('Rename', 'contact-form-to-email'); ?>
+                                            </button>
+                                            <button type="button" class="cfte-dropdown-item" onclick="cp_viewReport(<?php echo $form_id; ?>);">
+                                                📊 <?php esc_html_e('Stats & Reports', 'contact-form-to-email'); ?>
+                                            </button>
+                                            <button type="button" class="cfte-dropdown-item" onclick="cp_addbk(<?php echo $form_id; ?>);">
+                                                ➕ <?php esc_html_e('Add Message', 'contact-form-to-email'); ?>
+                                            </button>
+                                            <button type="button" class="cfte-dropdown-item" onclick="cp_cloneItem(<?php echo $form_id; ?>);">
+                                                📑 <?php esc_html_e('Clone Form', 'contact-form-to-email'); ?>
+                                            </button>
+                                            <div class="cfte-dropdown-sep"></div>
+                                            <button type="button" class="cfte-dropdown-item is-danger" onclick="cp_deleteItem(<?php echo $form_id; ?>, this);">
+                                                🗑️ <?php esc_html_e('Delete Form', 'contact-form-to-email'); ?>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
                         </tr>
                     <?php } ?>   
                     </tbody>
                 </table> 
             </div>    
-        </div> 
+        </div>
 
-        <!-- Grid: New Form + Customization Area -->
-        <div class="cfte-grid-2">
-            <!-- New Form -->
-            <div class="cfte-card">
-                <div class="cfte-card-header">
-                    <div>
-                        <h3 style="margin:0;font-size:16px;font-weight:700;">➕ <?php esc_html_e('Create New Form', 'contact-form-to-email'); ?></h3>
-                        <p class="cfte-card-desc"><?php esc_html_e('Add a new contact form with independent fields and email routing.', 'contact-form-to-email'); ?></p>
-                    </div>
-                </div>
-                <div class="cfte-card-body">
-                    <form name="additem" onsubmit="cp_addItem(); return false;">
-                        <div class="cfte-field">
-                            <label for="cp_itemname"><?php esc_html_e('Form Name:', 'contact-form-to-email'); ?></label>
-                            <div class="cfte-inline-row">
-                                <input type="text" name="cp_itemname" id="cp_itemname" placeholder="<?php esc_attr_e('e.g., Customer Support Inquiry...', 'contact-form-to-email'); ?>" class="ahb-new-calendar" style="flex:1;" />
-                                <input type="button" class="cfte-btn cfte-btn-primary" value="➕ <?php esc_attr_e('Add New Form', 'contact-form-to-email'); ?>" onclick="cp_addItem();" />
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
+    <?php elseif ( $cfte_active_tab === 'tools' ) : ?>
 
-            <!-- Customization Area -->
+        <!-- Customization Area -->
             <div class="cfte-card">
                 <div class="cfte-card-header">
                     <div>
@@ -854,7 +1271,6 @@ function cfte_copy_shortcode(text, btn)
                     </div>
                 </div>    
             </div>
-        </div>
 
         <!-- Global Automatic Email Reports + Troubleshoot Area -->
         <div class="cfte-card">
@@ -933,6 +1349,48 @@ function cfte_copy_shortcode(text, btn)
                 </form>
             </div>    
         </div>
+
+        <!-- Troubleshoot Area -->
+        <div id="metabox_troubleshoot" class="cfte-card">
+            <div class="cfte-card-header">
+                <div>
+                    <h3 style="margin:0;font-size:16px;font-weight:700;">🛠️ <?php esc_html_e('Troubleshoot Area', 'contact-form-to-email'); ?></h3>
+                    <p class="cfte-card-desc"><?php esc_html_e('Use this area only if you are experiencing conflicts with third-party plugins, theme scripts, or character encoding.', 'contact-form-to-email'); ?></p>
+                </div>
+            </div>
+            <div class="cfte-card-body"> 
+                <form name="updatesettings">
+                    <input type="hidden" name="rsave" value="<?php echo esc_attr($nonce); ?>" />
+                    <div class="cfte-grid-2">
+                        <div class="cfte-field">
+                            <label for="ccscriptload"><?php esc_html_e('Script load method:', 'contact-form-to-email'); ?></label>
+                            <select id="ccscriptload" name="ccscriptload">
+                                <option value="0" <?php if (get_option('CP_CFTE_LOAD_SCRIPTS',"1") == "1") echo 'selected'; ?>><?php esc_html_e('Classic (Recommended)', 'contact-form-to-email'); ?></option>
+                                <option value="1" <?php if (get_option('CP_CFTE_LOAD_SCRIPTS',"1") != "1") echo 'selected'; ?>><?php esc_html_e('Direct', 'contact-form-to-email'); ?></option>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e('Change the script load method if the form does not appear on the public website.', 'contact-form-to-email'); ?></span>
+                        </div>
+
+                        <div class="cfte-field">
+                            <label for="cccharsets"><?php esc_html_e('Character encoding:', 'contact-form-to-email'); ?></label>
+                            <select id="cccharsets" name="cccharsets">
+                                <option value=""><?php esc_html_e('Keep current charset (Recommended)', 'contact-form-to-email'); ?></option>
+                                <option value="utf8_general_ci">UTF-8 (try this first)</option>
+                                <option value="latin1_swedish_ci">latin1_swedish_ci</option>
+                                <option value="hebrew_general_ci">hebrew_general_ci</option>
+                                <option value="gb2312_chinese_ci">gb2312_chinese_ci</option>        
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e('Update the charset if you have problems displaying special/non-Latin characters.', 'contact-form-to-email'); ?></span>
+                        </div>
+                    </div>
+                    <div style="margin-top:16px;">
+                        <input class="cfte-btn cfte-btn-secondary" type="button" onclick="cp_updateConfig();" name="gobtn" value="💾 <?php esc_attr_e('Update Troubleshoot Settings', 'contact-form-to-email'); ?>" />
+                    </div>
+                </form>
+            </div>    
+        </div>
+
+    <?php elseif ( $cfte_active_tab === 'addons' ) : ?>
 
         <!-- Add-ons Area -->
         <div id="addonsarea">
@@ -1063,45 +1521,7 @@ function cfte_copy_shortcode(text, btn)
             </div>
         </div>
 
-        <!-- Troubleshoot Area -->
-        <div id="metabox_troubleshoot" class="cfte-card">
-            <div class="cfte-card-header">
-                <div>
-                    <h3 style="margin:0;font-size:16px;font-weight:700;">🛠️ <?php esc_html_e('Troubleshoot Area', 'contact-form-to-email'); ?></h3>
-                    <p class="cfte-card-desc"><?php esc_html_e('Use this area only if you are experiencing conflicts with third-party plugins, theme scripts, or character encoding.', 'contact-form-to-email'); ?></p>
-                </div>
-            </div>
-            <div class="cfte-card-body"> 
-                <form name="updatesettings">
-                    <input type="hidden" name="rsave" value="<?php echo esc_attr($nonce); ?>" />
-                    <div class="cfte-grid-2">
-                        <div class="cfte-field">
-                            <label for="ccscriptload"><?php esc_html_e('Script load method:', 'contact-form-to-email'); ?></label>
-                            <select id="ccscriptload" name="ccscriptload">
-                                <option value="0" <?php if (get_option('CP_CFTE_LOAD_SCRIPTS',"1") == "1") echo 'selected'; ?>><?php esc_html_e('Classic (Recommended)', 'contact-form-to-email'); ?></option>
-                                <option value="1" <?php if (get_option('CP_CFTE_LOAD_SCRIPTS',"1") != "1") echo 'selected'; ?>><?php esc_html_e('Direct', 'contact-form-to-email'); ?></option>
-                            </select>
-                            <span class="cfte-help"><?php esc_html_e('Change the script load method if the form does not appear on the public website.', 'contact-form-to-email'); ?></span>
-                        </div>
-
-                        <div class="cfte-field">
-                            <label for="cccharsets"><?php esc_html_e('Character encoding:', 'contact-form-to-email'); ?></label>
-                            <select id="cccharsets" name="cccharsets">
-                                <option value=""><?php esc_html_e('Keep current charset (Recommended)', 'contact-form-to-email'); ?></option>
-                                <option value="utf8_general_ci">UTF-8 (try this first)</option>
-                                <option value="latin1_swedish_ci">latin1_swedish_ci</option>
-                                <option value="hebrew_general_ci">hebrew_general_ci</option>
-                                <option value="gb2312_chinese_ci">gb2312_chinese_ci</option>        
-                            </select>
-                            <span class="cfte-help"><?php esc_html_e('Update the charset if you have problems displaying special/non-Latin characters.', 'contact-form-to-email'); ?></span>
-                        </div>
-                    </div>
-                    <div style="margin-top:16px;">
-                        <input class="cfte-btn cfte-btn-secondary" type="button" onclick="cp_updateConfig();" name="gobtn" value="💾 <?php esc_attr_e('Update Troubleshoot Settings', 'contact-form-to-email'); ?>" />
-                    </div>
-                </form>
-            </div>    
-        </div>
+    <?php endif; ?>
 
     </div> 
 </div>

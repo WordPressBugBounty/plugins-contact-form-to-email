@@ -16,6 +16,11 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     private $include_user_data_csv = false;
 
     public $shorttag = 'CONTACT_FORM_TO_EMAIL';
+    public $postURL = '';
+    public $postID = 0;
+    public $postEditURL = '';
+    public $postStatus = 'publish';
+    public $publishError = '';
     
     protected $tags_allowed = array(
                                   'a' => array(
@@ -135,80 +140,189 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         $count = $wpdb->get_var(  "SELECT COUNT(id) FROM ".$wpdb->prefix.$this->table_items  );
         if (!$count)
         {
-            $default_from = strtolower(get_the_author_meta('user_email', get_current_user_id()));
-            $domain = str_replace('www.','', strtolower($_SERVER["HTTP_HOST"]));                                  
-            while (substr_count($domain,".") > 1)
-                $domain = substr($domain, strpos($domain, ".")+1);                
-            $pos = strpos($default_from, $domain);
-            if (substr_count($domain,".") == 1 && $pos === false)
-                define('CP_CFEMAIL_DEFAULT_fp_from_email', 'admin@'.$domain );
-            else    
-                define('CP_CFEMAIL_DEFAULT_fp_from_email', $default_from );
-            
-            
-            define('CP_CFEMAIL_DEFAULT_fp_destination_emails', get_the_author_meta('user_email', get_current_user_id()) );
-            $wpdb->insert( $wpdb->prefix.$this->table_items, array( 'id' => 1,
-                                      'form_name' => 'Form 1',
-
-                                      'form_structure' => $this->get_option('form_structure', CP_CFEMAIL_DEFAULT_form_structure),
-
-                                      'fp_from_email' => $this->get_option('fp_from_email', CP_CFEMAIL_DEFAULT_fp_from_email),
-                                      'fp_destination_emails' => $this->get_option('fp_destination_emails', CP_CFEMAIL_DEFAULT_fp_destination_emails),
-                                      'fp_subject' => $this->get_option('fp_subject', CP_CFEMAIL_DEFAULT_fp_subject),
-                                      'fp_inc_additional_info' => $this->get_option('fp_inc_additional_info', CP_CFEMAIL_DEFAULT_fp_inc_additional_info),
-                                      'fp_return_page' => $this->get_option('fp_return_page', CP_CFEMAIL_DEFAULT_fp_return_page),
-                                      'fp_message' => $this->get_option('fp_message', CP_CFEMAIL_DEFAULT_fp_message),
-                                      'fp_emailformat' => $this->get_option('fp_emailformat', CP_CFEMAIL_DEFAULT_email_format),
-
-                                      'cu_enable_copy_to_user' => $this->get_option('cu_enable_copy_to_user', CP_CFEMAIL_DEFAULT_cu_enable_copy_to_user),
-                                      'cu_user_email_field' => $this->get_option('cu_user_email_field', CP_CFEMAIL_DEFAULT_cu_user_email_field),
-                                      'cu_subject' => $this->get_option('cu_subject', CP_CFEMAIL_DEFAULT_cu_subject),
-                                      'cu_message' => $this->get_option('cu_message', CP_CFEMAIL_DEFAULT_cu_message),
-                                      'cu_emailformat' => $this->get_option('cu_emailformat', CP_CFEMAIL_DEFAULT_email_format),
-
-                                      'fp_return_message' => 'Your message has been sent. Thank you!',
-                                      'onsubmitaction' => '3',
-                                      'fp_enableemail' => 'true',
-
-                                      'vs_use_validation' => $this->get_option('vs_use_validation', CP_CFEMAIL_DEFAULT_vs_use_validation),
-                                      'vs_text_is_required' => $this->get_option('vs_text_is_required', CP_CFEMAIL_DEFAULT_vs_text_is_required),
-                                      'vs_text_is_email' => $this->get_option('vs_text_is_email', CP_CFEMAIL_DEFAULT_vs_text_is_email),
-                                      'vs_text_datemmddyyyy' => $this->get_option('vs_text_datemmddyyyy', CP_CFEMAIL_DEFAULT_vs_text_datemmddyyyy),
-                                      'vs_text_dateddmmyyyy' => $this->get_option('vs_text_dateddmmyyyy', CP_CFEMAIL_DEFAULT_vs_text_dateddmmyyyy),
-                                      'vs_text_number' => $this->get_option('vs_text_number', CP_CFEMAIL_DEFAULT_vs_text_number),
-                                      'vs_text_digits' => $this->get_option('vs_text_digits', CP_CFEMAIL_DEFAULT_vs_text_digits),
-                                      'vs_text_max' => $this->get_option('vs_text_max', CP_CFEMAIL_DEFAULT_vs_text_max),
-                                      'vs_text_min' => $this->get_option('vs_text_min', CP_CFEMAIL_DEFAULT_vs_text_min),
-                                      'vs_text_page' => $this->get_option('vs_text_page', 'Page'),
-                                      'vs_text_of' => $this->get_option('vs_text_of', 'of'),
-                                      'vs_text_submitbtn' => $this->get_option('vs_text_submitbtn', 'Submit'),
-                                      'vs_text_previousbtn' => $this->get_option('vs_text_previousbtn', 'Previous'),
-                                      'vs_text_nextbtn' => $this->get_option('vs_text_nextbtn', 'Next'),
-
-                                      'rep_enable' => $this->get_option('rep_enable', 'no'),
-                                      'rep_days' => $this->get_option('rep_days', '1'),
-                                      'rep_hour' => $this->get_option('rep_hour', '0'),
-                                      'rep_emails' => $this->get_option('rep_emails', ''),
-                                      'rep_subject' => $this->get_option('rep_subject', 'Submissions report...'),
-                                      'rep_emailformat' => $this->get_option('rep_emailformat', 'text'),
-                                      'rep_message' => $this->get_option('rep_message', 'Attached you will find the data with the form submissions.'),
-
-                                      'cv_enable_captcha' => $this->get_option('cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha),
-                                      'cv_enable_captchaintelligent' => $this->get_option('cv_enable_captchaintelligent', CP_CFEMAIL_DEFAULT_cv_enable_captchainvisible),
-                                      'cv_width' => $this->get_option('cv_width', CP_CFEMAIL_DEFAULT_cv_width),
-                                      'cv_height' => $this->get_option('cv_height', CP_CFEMAIL_DEFAULT_cv_height),
-                                      'cv_chars' => $this->get_option('cv_chars', CP_CFEMAIL_DEFAULT_cv_chars),
-                                      'cv_font' => $this->get_option('cv_font', CP_CFEMAIL_DEFAULT_cv_font),
-                                      'cv_min_font_size' => $this->get_option('cv_min_font_size', CP_CFEMAIL_DEFAULT_cv_min_font_size),
-                                      'cv_max_font_size' => $this->get_option('cv_max_font_size', CP_CFEMAIL_DEFAULT_cv_max_font_size),
-                                      'cv_noise' => $this->get_option('cv_noise', CP_CFEMAIL_DEFAULT_cv_noise),
-                                      'cv_noise_length' => $this->get_option('cv_noise_length', CP_CFEMAIL_DEFAULT_cv_noise_length),
-                                      'cv_background' => $this->get_option('cv_background', CP_CFEMAIL_DEFAULT_cv_background),
-                                      'cv_border' => $this->get_option('cv_border', CP_CFEMAIL_DEFAULT_cv_border),
-                                      'cv_text_enter_valid_captcha' => $this->get_option('cv_text_enter_valid_captcha', CP_CFEMAIL_DEFAULT_cv_text_enter_valid_captcha)
-                                     )
-                      );
+            $wpdb->insert( $wpdb->prefix.$this->table_items, $this->get_default_form_data( 'Form 1', true ) );
         }
+    }
+
+
+    public function get_default_destination_email() {
+        $user_email = get_the_author_meta( 'user_email', get_current_user_id() );
+        if ( ! is_email( $user_email ) ) {
+            $user_email = get_option( 'admin_email', '' );
+        }
+        return strtolower( trim( (string) $user_email ) );
+    }
+
+
+    public function get_default_from_email() {
+        $default_from = $this->get_default_destination_email();
+
+        $host = parse_url( get_site_url(), PHP_URL_HOST );
+        if ( empty( $host ) && ! empty( $_SERVER['HTTP_HOST'] ) ) {
+            $host = $_SERVER['HTTP_HOST'];
+        }
+        $domain = strtolower( trim( (string) $host ) );
+        $domain = preg_replace( '/:\d+$/', '', $domain );
+        $domain = trim( $domain, '[]' );
+        $domain = preg_replace( '/^www\./i', '', $domain );
+
+        // Keep admin email on localhost, IP addresses, or invalid hostnames
+        if ( empty( $domain ) || strpos( $domain, '.' ) === false || filter_var( $domain, FILTER_VALIDATE_IP ) ) {
+            return $default_from;
+        }
+
+        $email_domain = is_email( $default_from ) ? strtolower( substr( strrchr( $default_from, '@' ), 1 ) ) : '';
+
+        // Preserve admin email if it already aligns with the site domain (exact, subdomain, or parent domain)
+        $email_matches_site = false;
+        if ( $email_domain !== '' ) {
+            if (
+                $email_domain === $domain ||
+                substr( $email_domain, -strlen( '.' . $domain ) ) === '.' . $domain ||
+                substr( $domain, -strlen( '.' . $email_domain ) ) === '.' . $email_domain
+            ) {
+                $email_matches_site = true;
+            }
+        }
+
+        if ( $email_matches_site ) {
+            return $default_from;
+        }
+
+        $candidate = 'admin@' . $domain;
+        return is_email( $candidate ) ? $candidate : $default_from;
+    }
+
+
+    public function ensure_form_table_columns() {
+        global $wpdb;
+
+        if ( false == get_option( 'CFTE_ONE_TIME_2UPDATE', false ) || false == get_option( 'CFTE_SCHEMA_CHECK_1378', false ) ) {
+            $table = $wpdb->prefix . $this->table_items;
+            $this->add_field_verify( $table, 'rep_enable', 'text' );
+            $this->add_field_verify( $table, 'rep_days', 'text' );
+            $this->add_field_verify( $table, 'rep_hour', 'text' );
+            $this->add_field_verify( $table, 'rep_emails', 'text' );
+            $this->add_field_verify( $table, 'rep_subject', 'text' );
+            $this->add_field_verify( $table, 'rep_emailformat', 'text' );
+            $this->add_field_verify( $table, 'rep_message', 'text' );
+            $this->add_field_verify( $table, 'vs_text_page', 'text' );
+            $this->add_field_verify( $table, 'vs_text_of', 'text' );
+            $this->add_field_verify( $table, 'vs_text_submitbtn', 'text' );
+            $this->add_field_verify( $table, 'vs_text_previousbtn', 'text' );
+            $this->add_field_verify( $table, 'vs_text_nextbtn', 'text' );
+
+            $this->add_field_verify( $table, 'onsubmitaction', 'text' );
+            $this->add_field_verify( $table, 'fp_return_message', 'text' );
+            $this->add_field_verify( $table, 'fp_enableemail', 'text' );
+
+            $this->add_field_verify( $table, 'fp_emailfrommethod', 'text' );
+
+            $this->add_field_verify( $table, 'cv_enable_captchaintelligent', 'text' );
+            update_option( 'CFTE_ONE_TIME_2UPDATE', true );
+            update_option( 'CFTE_SCHEMA_CHECK_1378', true );
+        }
+    }
+
+
+    private function get_non_empty_option( $key, $default ) {
+        $val = $this->get_option( $key, $default );
+        return ( $val === '' || $val === null ) ? $default : $val;
+    }
+
+
+    public function get_default_form_data( $form_name = 'Form 1', $include_id = false ) {
+        $default_from = $this->get_default_from_email();
+        $default_dest = $this->get_default_destination_email();
+
+        if ( ! defined( 'CP_CFEMAIL_DEFAULT_fp_from_email' ) ) {
+            define( 'CP_CFEMAIL_DEFAULT_fp_from_email', $default_from );
+        }
+        if ( ! defined( 'CP_CFEMAIL_DEFAULT_fp_destination_emails' ) ) {
+            define( 'CP_CFEMAIL_DEFAULT_fp_destination_emails', $default_dest );
+        }
+
+        $form_name = trim( (string) $form_name );
+        if ( $form_name === '' ) {
+            $form_name = 'Contact Form';
+        }
+
+        $cu_email_field = $include_id
+            ? trim( (string) $this->get_option( 'cu_user_email_field', CP_CFEMAIL_DEFAULT_cu_user_email_field ) )
+            : CP_CFEMAIL_DEFAULT_cu_user_email_field;
+        if ( $cu_email_field === '' ) {
+            $cu_email_field = CP_CFEMAIL_DEFAULT_cu_user_email_field;
+        }
+
+        $data = array(
+            'form_name' => $form_name,
+
+            'form_structure' => $include_id
+                ? $this->get_option( 'form_structure', CP_CFEMAIL_DEFAULT_form_structure )
+                : CP_CFEMAIL_DEFAULT_form_structure,
+
+            'fp_from_email' => $this->get_non_empty_option( 'fp_from_email', CP_CFEMAIL_DEFAULT_fp_from_email ),
+            'fp_destination_emails' => $this->get_non_empty_option( 'fp_destination_emails', CP_CFEMAIL_DEFAULT_fp_destination_emails ),
+            'fp_subject' => $this->get_option( 'fp_subject', CP_CFEMAIL_DEFAULT_fp_subject ),
+            'fp_inc_additional_info' => $this->get_option( 'fp_inc_additional_info', CP_CFEMAIL_DEFAULT_fp_inc_additional_info ),
+            'fp_return_page' => $this->get_option( 'fp_return_page', CP_CFEMAIL_DEFAULT_fp_return_page ),
+            'fp_message' => $this->get_option( 'fp_message', CP_CFEMAIL_DEFAULT_fp_message ),
+            'fp_emailformat' => $this->get_non_empty_option( 'fp_emailformat', CP_CFEMAIL_DEFAULT_email_format ),
+            'fp_emailfrommethod' => $this->get_non_empty_option( 'fp_emailfrommethod', 'fixed' ),
+
+            'cu_enable_copy_to_user' => $this->get_non_empty_option( 'cu_enable_copy_to_user', CP_CFEMAIL_DEFAULT_cu_enable_copy_to_user ),
+            'cu_user_email_field' => $cu_email_field,
+            'cu_subject' => $this->get_option( 'cu_subject', CP_CFEMAIL_DEFAULT_cu_subject ),
+            'cu_message' => $this->get_option( 'cu_message', CP_CFEMAIL_DEFAULT_cu_message ),
+            'cu_emailformat' => $this->get_non_empty_option( 'cu_emailformat', CP_CFEMAIL_DEFAULT_email_format ),
+
+            'fp_return_message' => $this->get_non_empty_option( 'fp_return_message', 'Your message has been sent. Thank you!' ),
+            'onsubmitaction' => $this->get_non_empty_option( 'onsubmitaction', '3' ),
+            'fp_enableemail' => $this->get_non_empty_option( 'fp_enableemail', 'true' ),
+
+            'vs_use_validation' => $this->get_option( 'vs_use_validation', CP_CFEMAIL_DEFAULT_vs_use_validation ),
+            'vs_text_is_required' => $this->get_option( 'vs_text_is_required', CP_CFEMAIL_DEFAULT_vs_text_is_required ),
+            'vs_text_is_email' => $this->get_option( 'vs_text_is_email', CP_CFEMAIL_DEFAULT_vs_text_is_email ),
+            'vs_text_datemmddyyyy' => $this->get_option( 'vs_text_datemmddyyyy', CP_CFEMAIL_DEFAULT_vs_text_datemmddyyyy ),
+            'vs_text_dateddmmyyyy' => $this->get_option( 'vs_text_dateddmmyyyy', CP_CFEMAIL_DEFAULT_vs_text_dateddmmyyyy ),
+            'vs_text_number' => $this->get_option( 'vs_text_number', CP_CFEMAIL_DEFAULT_vs_text_number ),
+            'vs_text_digits' => $this->get_option( 'vs_text_digits', CP_CFEMAIL_DEFAULT_vs_text_digits ),
+            'vs_text_max' => $this->get_option( 'vs_text_max', CP_CFEMAIL_DEFAULT_vs_text_max ),
+            'vs_text_min' => $this->get_option( 'vs_text_min', CP_CFEMAIL_DEFAULT_vs_text_min ),
+            'vs_text_page' => $this->get_non_empty_option( 'vs_text_page', 'Page' ),
+            'vs_text_of' => $this->get_non_empty_option( 'vs_text_of', 'of' ),
+            'vs_text_submitbtn' => $this->get_non_empty_option( 'vs_text_submitbtn', 'Submit' ),
+            'vs_text_previousbtn' => $this->get_non_empty_option( 'vs_text_previousbtn', 'Previous' ),
+            'vs_text_nextbtn' => $this->get_non_empty_option( 'vs_text_nextbtn', 'Next' ),
+
+            'rep_enable' => $this->get_non_empty_option( 'rep_enable', 'no' ),
+            'rep_days' => $this->get_non_empty_option( 'rep_days', '1' ),
+            'rep_hour' => $this->get_non_empty_option( 'rep_hour', '0' ),
+            'rep_emails' => $this->get_option( 'rep_emails', '' ),
+            'rep_subject' => $this->get_non_empty_option( 'rep_subject', 'Submissions report...' ),
+            'rep_emailformat' => $this->get_non_empty_option( 'rep_emailformat', 'text' ),
+            'rep_message' => $this->get_non_empty_option( 'rep_message', 'Attached you will find the data with the form submissions.' ),
+
+            'cv_enable_captcha' => $this->get_non_empty_option( 'cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha ),
+            'cv_enable_captchaintelligent' => $this->get_non_empty_option( 'cv_enable_captchaintelligent', CP_CFEMAIL_DEFAULT_cv_enable_captchainvisible ),
+            'cv_width' => $this->get_option( 'cv_width', CP_CFEMAIL_DEFAULT_cv_width ),
+            'cv_height' => $this->get_option( 'cv_height', CP_CFEMAIL_DEFAULT_cv_height ),
+            'cv_chars' => $this->get_option( 'cv_chars', CP_CFEMAIL_DEFAULT_cv_chars ),
+            'cv_font' => $this->get_option( 'cv_font', CP_CFEMAIL_DEFAULT_cv_font ),
+            'cv_min_font_size' => $this->get_option( 'cv_min_font_size', CP_CFEMAIL_DEFAULT_cv_min_font_size ),
+            'cv_max_font_size' => $this->get_option( 'cv_max_font_size', CP_CFEMAIL_DEFAULT_cv_max_font_size ),
+            'cv_noise' => $this->get_option( 'cv_noise', CP_CFEMAIL_DEFAULT_cv_noise ),
+            'cv_noise_length' => $this->get_option( 'cv_noise_length', CP_CFEMAIL_DEFAULT_cv_noise_length ),
+            'cv_background' => $this->get_option( 'cv_background', CP_CFEMAIL_DEFAULT_cv_background ),
+            'cv_border' => $this->get_option( 'cv_border', CP_CFEMAIL_DEFAULT_cv_border ),
+            'cv_text_enter_valid_captcha' => $this->get_option( 'cv_text_enter_valid_captcha', CP_CFEMAIL_DEFAULT_cv_text_enter_valid_captcha )
+        );
+
+        if ( $include_id ) {
+            $data = array_merge( array( 'id' => 1 ), $data );
+        }
+
+        return $data;
     }
 
 
@@ -250,7 +364,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
         if (CP_CFEMAIL_DEFER_SCRIPTS_LOADING)
         {
-            wp_enqueue_style('cfte-stylepublic',  plugins_url('css/stylepublic.css', __FILE__) );
+            wp_enqueue_style('cfte-stylepublic',  plugins_url('css/stylepublic.css', __FILE__), array(), '1.3.78' );
             wp_enqueue_style('cfte-stylecalendar', plugins_url('css/cupertino/jquery-ui-1.8.20.custom.css', __FILE__));
             wp_enqueue_style('cfte-custompublicstyle', $this->get_site_url( false ).'?cp_cfte_resources=css');
             
@@ -258,7 +372,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             wp_register_script($this->prefix.'_validate_script', plugins_url('/js/jquery.validate.js', __FILE__));
 
             wp_enqueue_script( $this->prefix.'_builder_script',
-               plugins_url('/js/fbuilderf.jquery.js?nc=3', __FILE__),array("jquery","jquery-ui-core","jquery-ui-datepicker","jquery-ui-widget","jquery-ui-dialog","jquery-ui-position","jquery-ui-tooltip",$this->prefix."_validate_script"), false, true );
+               plugins_url('/js/fbuilderf.jquery.js?nc=5', __FILE__),array("jquery","jquery-ui-core","jquery-ui-datepicker","jquery-ui-widget","jquery-ui-dialog","jquery-ui-position","jquery-ui-tooltip",$this->prefix."_validate_script"), false, true );
 
             wp_enqueue_script( $this->prefix.'_customjs', $this->get_site_url( false ).'?cp_cfte_resources=customjs',array($this->prefix.'_builder_script'));
 
@@ -316,43 +430,145 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                  if ($option == '1' || $option == '2' || $option == '3')
                  {
                     ?>document.<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>.<?php echo esc_js($this->prefix); ?>_pform_status.value = '1';
-                       $dexQuery.ajax({
-                         type: "POST",
-                         url: '<?php $this->get_site_url(); ?>',
-                         data: $dexQuery("#<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>").serialize(),
-                         success: function(data)
-                         {
+                       (function cfteDoAjaxSubmit(retried) {
+                         var $form = $dexQuery("#<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>");
+                         $form.find(".cfte_submit_error").remove();
+                         function resetSubmitUi() {
                              document.<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>.<?php echo esc_js($this->prefix); ?>_pform_status.value = '0';
-                             <?php
-                             if ($option == '3') {
-                               ?>
-                                 document.getElementById('<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>').innerHTML ='<a id="cftejump"></a><?php echo esc_js($message); ?>';
-                                 var tag = $dexQuery("#cftejump");
-                                 $dexQuery('html,body').animate({scrollTop: tag.offset().top-60},'fast');
-                               <?php
-                             }
-                             else if ($option == '1') {
-                               ?>
-                                 alert('<?php echo esc_js($message); ?>');
-                                 document.<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>.reset();
-                               <?php
-                             }
-                             else if ($option == '2') {
-                               ?>
-                                 $dexQuery("#cftedialog").dialog({
-                                   buttons: {
-                                     Ok: function() {
-                                       $dexQuery( this ).dialog( "close" );
-                                       document.<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>.reset();
-                                     }
-                                   }
-                                 });
-                                 $dexQuery(".ui-dialog-titlebar").hide();
-                               <?php
-                             }
-                             ?>
+                             $form.find(".pbSubmit").stop(true, true).css('opacity', 1).show();
                          }
-                       });
+                         function showSubmitError(errText) {
+                             resetSubmitUi();
+                             var $err = $dexQuery(document.createElement('div'))
+                                 .addClass('cfte_submit_error')
+                                 .attr('role', 'alert')
+                                 .css({
+                                     margin: '10px 0',
+                                     padding: '10px 14px',
+                                     border: '1px solid #dc3232',
+                                     background: '#fef2f2',
+                                     color: '#991b1b',
+                                     borderRadius: '4px'
+                                 })
+                                 .text(errText);
+                             $form.prepend($err);
+                         }
+                         $dexQuery.ajax({
+                           type: "POST",
+                           url: '<?php $this->get_site_url(); ?>',
+                           data: $form.serialize(),
+                           success: function(data)
+                           {
+                               var resp = (typeof data === 'string') ? $dexQuery.trim(data.replace(/^\uFEFF/, '')) : '';
+                               var isOk = false;
+                               if (resp === 'OK')
+                               {
+                                   isOk = true;
+                               }
+                               else if (Math.floor(resp.length / 1500) === 0)
+                               {
+                                   if (!/\x3chtml|\x3c!doctype/i.test(resp))
+                                   {
+                                       if (/(?:\r?\n|\x3cbr\s*\/?\x3e|\s)OK$/.test(resp))
+                                       {
+                                           isOk = true;
+                                       }
+                                   }
+                               }
+                               if (isOk)
+                               {
+                                   resetSubmitUi();
+                                   <?php
+                                   if ($option == '3') {
+                                     ?>
+                                       document.getElementById('<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>').innerHTML ='<a id="cftejump"></a><?php echo esc_js($message); ?>';
+                                       var tag = $dexQuery("#cftejump");
+                                       $dexQuery('html,body').animate({scrollTop: tag.offset().top-60},'fast');
+                                     <?php
+                                   }
+                                   else if ($option == '1') {
+                                     ?>
+                                       alert('<?php echo esc_js($message); ?>');
+                                       document.<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>.reset();
+                                     <?php
+                                   }
+                                   else if ($option == '2') {
+                                     ?>
+                                       $dexQuery("#cftedialog").dialog({
+                                         buttons: {
+                                           Ok: function() {
+                                             $dexQuery( this ).dialog( "close" );
+                                             document.<?php echo esc_js($this->prefix); ?>_pform<?php echo '_'.esc_js($this->print_counter); ?>.reset();
+                                           }
+                                         }
+                                       });
+                                       $dexQuery(".ui-dialog-titlebar").hide();
+                                     <?php
+                                   }
+                                   ?>
+                               }
+                               else if (resp === 'captchafailed')
+                               {
+                                   resetSubmitUi();
+                                   var $cimg = $dexQuery("#captchaimg<?php echo '_'.esc_js($this->print_counter); ?>");
+                                   if ($cimg.length) {
+                                       $cimg.attr('src', $cimg.attr('src') + '\x26' + Math.floor((Math.random() * 99999) + 1));
+                                   }
+                                   setTimeout("<?php echo esc_js($this->prefix); ?>_cerror<?php echo '_'.esc_js($this->print_counter); ?>()", 100);
+                               }
+                               else if (resp.indexOf('Nonce not detected') !== -1)
+                               {
+                                   if (!retried)
+                                   {
+                                       $dexQuery.ajax({
+                                           type: "POST",
+                                           url: '<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>',
+                                           data: { action: 'cfte_get_nonce' },
+                                           dataType: 'json',
+                                           success: function(nresp) {
+                                               var freshNonce = '';
+                                               if (nresp) {
+                                                   if (nresp.success) {
+                                                       if (nresp.data) {
+                                                           if (nresp.data.nonce) {
+                                                               freshNonce = nresp.data.nonce;
+                                                           }
+                                                       }
+                                                   }
+                                               }
+                                               if (freshNonce !== '') {
+                                                   var $nonceInput = $form.find('input[name="anonce"]');
+                                                   if ($nonceInput.length) {
+                                                       $nonceInput.val(freshNonce);
+                                                       cfteDoAjaxSubmit(true);
+                                                       return;
+                                                   }
+                                               }
+                                               showSubmitError('<?php echo esc_js( __( 'Your session has expired. Please reload the page and try again.', 'contact-form-to-email' ) ); ?>');
+                                           },
+                                           error: function() {
+                                               showSubmitError('<?php echo esc_js( __( 'Your session has expired. Please reload the page and try again.', 'contact-form-to-email' ) ); ?>');
+                                           }
+                                       });
+                                   }
+                                   else
+                                   {
+                                       showSubmitError('<?php echo esc_js( __( 'Your session has expired. Please reload the page and try again.', 'contact-form-to-email' ) ); ?>');
+                                   }
+                               }
+                               else
+                               {
+                                   var fallbackErr = '<?php echo esc_js( __( 'There was an error sending your message. Please reload the page and try again.', 'contact-form-to-email' ) ); ?>';
+                                   var isHtml = (resp === '' || Math.floor(resp.length / 401) !== 0 || /\x3c[a-z][\s\S]*\x3e/i.test(resp));
+                                   showSubmitError(isHtml ? fallbackErr : resp);
+                               }
+                           },
+                           error: function()
+                           {
+                               showSubmitError('<?php echo esc_js( __( 'Could not submit the form due to a server or network error. Please try again.', 'contact-form-to-email' ) ); ?>');
+                           }
+                         });
+                       })(false);
                        return false;
                     <?php
                  }
@@ -471,7 +687,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             // It can be manually activated by the user if needed from the troubleshoot settings area of the plugin
             ?>
                  <?php $plugin_url = plugins_url('', __FILE__); ?>
-                 <link href="<?php echo plugins_url('css/stylepublic.css', __FILE__); ?>" type="text/css" rel="stylesheet" />
+                 <link href="<?php echo plugins_url('css/stylepublic.css?ver=1.3.78', __FILE__); ?>" type="text/css" rel="stylesheet" />
                  <link href="<?php echo plugins_url('css/cupertino/jquery-ui-1.8.20.custom.css', __FILE__); ?>" type="text/css" rel="stylesheet" />
                  <script type='text/javascript' src='<?php echo $plugin_url.'/../../../wp-includes/js/jquery/jquery.js'; ?>'></script>
                  <script type='text/javascript' src='<?php echo $plugin_url.'/../../../wp-includes/js/jquery/ui/'.$prefix_ui.'core.min.js'; ?>'></script>
@@ -485,7 +701,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                  var <?php echo esc_js($this->prefix); ?>_fbuilder_config<?php echo '_'.esc_js($this->print_counter); ?> = {"obj":"{\"pub\":true,\"identifier\":\"<?php echo '_'.esc_js($this->print_counter); ?>\",\"messages\": {\n    \t                \t\"required\": \"<?php echo str_replace(array('"'),array('\\"'),$this->get_option('vs_text_is_required', CP_CFEMAIL_DEFAULT_vs_text_is_required));?>\",\n    \t                \t\"email\": \"<?php echo str_replace(array('"'),array('\\"'),$this->get_option('vs_text_is_email', CP_CFEMAIL_DEFAULT_vs_text_is_email));?>\",\n    \t                \t\"datemmddyyyy\": \"<?php echo str_replace(array('"'),array('\\"'),$this->get_option('vs_text_datemmddyyyy', CP_CFEMAIL_DEFAULT_vs_text_datemmddyyyy));?>\",\n    \t                \t\"dateddmmyyyy\": \"<?php echo str_replace(array('"'),array('\\"'),$this->get_option('vs_text_dateddmmyyyy', CP_CFEMAIL_DEFAULT_vs_text_dateddmmyyyy));?>\",\n    \t                \t\"number\": \"<?php echo str_replace(array('"'),array('\\"'),$this->get_option('vs_text_number', CP_CFEMAIL_DEFAULT_vs_text_number));?>\",\n    \t                \t\"digits\": \"<?php echo str_replace(array('"'),array('\\"'),$this->get_option('vs_text_digits', CP_CFEMAIL_DEFAULT_vs_text_digits));?>\",\n    \t                \t\"max\": \"<?php echo str_replace(array('"'),array('\\"'),$this->get_option('vs_text_max', CP_CFEMAIL_DEFAULT_vs_text_max));?>\",\n    \t                \t\"min\": \"<?php echo str_replace(array('"'),array('\\"'),$this->get_option('vs_text_min', CP_CFEMAIL_DEFAULT_vs_text_min));?>\",\"previous\": \"<?php echo str_replace(array('"'),array('\\"'),$previous_label); ?>\",\"next\": \"<?php echo str_replace(array('"'),array('\\"'),$next_label); ?>\"\n    \t                }}"};
                  /* ]]> */
                  </script>
-                 <script type='text/javascript' src='<?php echo plugins_url('js/fbuilderf.jquery.js?nc=3', __FILE__); ?>'></script>
+                 <script type='text/javascript' src='<?php echo plugins_url('js/fbuilderf.jquery.js?nc=5', __FILE__); ?>'></script>
                  <script type='text/javascript' src='<?php echo $this->get_site_url( false ).'?cp_cfte_resources=customjs'; ?>'></script>
             <?php
         }
@@ -509,20 +725,70 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
 
     public function admin_menu() {
-        add_options_page($this->plugin_name.' Options', $this->plugin_name, 'manage_options', $this->menu_parameter, array($this, 'settings_page') );
-        add_menu_page( $this->plugin_name.' Options', $this->plugin_name, 'edit_pages', $this->menu_parameter, array($this, 'settings_page') );
-        
-        // Changed capability from 'read' to 'edit_pages' (or 'manage_options')
-        if (class_exists('CP_REFTRACK_Plugin'))
-            add_submenu_page( $this->menu_parameter, 'Referral report', 'Referral report', 'edit_pages', $this->menu_parameter."_reftracking", array($this, 'settings_page') );
-        else
-            add_submenu_page( $this->menu_parameter, 'Add Referral tracking', 'Add Referral tracking', 'edit_pages', $this->menu_parameter."_reftracking", array($this, 'settings_page') );
-            
-        add_submenu_page( $this->menu_parameter, 'Help: Online demo', 'Help: Online demo', 'edit_pages', $this->menu_parameter."_demo", array($this, 'settings_page') );
-        add_submenu_page( $this->menu_parameter, 'Help: Documentation', 'Help: Documentation', 'edit_pages', $this->menu_parameter."_docs", array($this, 'settings_page') );
-        add_submenu_page( $this->menu_parameter, 'Help: Free support', 'Help: Free support', 'edit_pages', $this->menu_parameter."_fsupport", array($this, 'settings_page') );
+        global $wpdb;
 
-        add_submenu_page( $this->menu_parameter, 'Upgrade', 'Upgrade', 'edit_pages', $this->menu_parameter."_upgrade", array($this, 'settings_page') );
+        $msg_badge = '';
+        $table_msg = $wpdb->prefix . $this->table_messages;
+        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_msg ) ) === $table_msg ) {
+            $msg_count = intval( $wpdb->get_var( "SELECT COUNT(id) FROM {$table_msg}" ) );
+            if ( $msg_count > 0 ) {
+                $msg_badge = ' <span class="update-plugins count-' . $msg_count . '"><span class="plugin-count">' . number_format_i18n( $msg_count ) . '</span></span>';
+            }
+        }
+
+        add_menu_page(
+            $this->plugin_name,
+            $this->plugin_name,
+            'edit_pages',
+            $this->menu_parameter,
+            array( $this, 'settings_page' ),
+            'dashicons-email-alt'
+        );
+
+        add_submenu_page(
+            $this->menu_parameter,
+            __( 'All Forms', 'contact-form-to-email' ),
+            __( 'All Forms', 'contact-form-to-email' ),
+            'edit_pages',
+            $this->menu_parameter,
+            array( $this, 'settings_page' )
+        );
+
+        add_submenu_page(
+            $this->menu_parameter,
+            __( 'Messages', 'contact-form-to-email' ),
+            __( 'Messages', 'contact-form-to-email' ) . $msg_badge,
+            'edit_pages',
+            $this->menu_parameter . '_messages',
+            array( $this, 'settings_page' )
+        );
+
+        add_submenu_page(
+            $this->menu_parameter,
+            __( 'Reports', 'contact-form-to-email' ),
+            __( 'Reports', 'contact-form-to-email' ),
+            'edit_pages',
+            $this->menu_parameter . '_reports',
+            array( $this, 'settings_page' )
+        );
+
+        add_submenu_page(
+            $this->menu_parameter,
+            __( 'Add-ons', 'contact-form-to-email' ),
+            __( 'Add-ons', 'contact-form-to-email' ),
+            'edit_pages',
+            $this->menu_parameter . '_addons',
+            array( $this, 'settings_page' )
+        );
+
+        add_submenu_page(
+            $this->menu_parameter,
+            __( 'Settings & Tools', 'contact-form-to-email' ),
+            __( 'Settings & Tools', 'contact-form-to-email' ),
+            'edit_pages',
+            $this->menu_parameter . '_tools',
+            array( $this, 'settings_page' )
+        );
     }
 
 
@@ -542,7 +808,27 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         // Normalize the page parameter by trimming slashes (matching plugin_basename behavior)
         $current_page = trim( (string) $this->get_param("page"), '/' );
 
-        if ( $current_page == $this->menu_parameter.'_reftracking' )
+        if ( $current_page == $this->menu_parameter.'_messages' )
+        {
+            $this->item = $this->get_param("cal") ? intval($this->get_param("cal")) : 0;
+            @include_once __DIR__ . '/cp-admin-int-message-list.inc.php';
+        }
+        else if ( $current_page == $this->menu_parameter.'_reports' )
+        {
+            $this->item = $this->get_param("cal") ? intval($this->get_param("cal")) : 0;
+            @include_once __DIR__ . '/cp-admin-int-report.inc.php';
+        }
+        else if ( $current_page == $this->menu_parameter.'_addons' )
+        {
+            $cfte_active_tab = 'addons';
+            @include_once __DIR__ . '/cp-admin-int-list.inc.php';
+        }
+        else if ( $current_page == $this->menu_parameter.'_tools' )
+        {
+            $cfte_active_tab = 'tools';
+            @include_once __DIR__ . '/cp-admin-int-list.inc.php';
+        }
+        else if ( $current_page == $this->menu_parameter.'_reftracking' )
         {
             if (class_exists('CP_REFTRACK_Plugin'))
                 echo("Redirecting to referral report...<script type='text/javascript'>document.location='?page=cp_reftrack';</script>");
@@ -562,12 +848,12 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         }
         else if ( $current_page == $this->menu_parameter.'_docs' )
         {
-            echo("Redirecting to demo page...<script type='text/javascript'>document.location='https://form2email.dwbooster.com/documentation?open=1';</script>");
+            echo("Redirecting to documentation page...<script type='text/javascript'>document.location='https://form2email.dwbooster.com/documentation?open=1';</script>");
             exit;
         }
         else if ( $current_page == $this->menu_parameter.'_fsupport' )
         {
-            echo("Redirecting to demo page...<script type='text/javascript'>document.location='https://wordpress.org/support/plugin/contact-form-to-email#new-post';</script>");
+            echo("Redirecting to support page...<script type='text/javascript'>document.location='https://wordpress.org/support/plugin/contact-form-to-email#new-post';</script>");
             exit;
         } 
         else if ($this->get_param("cal") || $this->get_param("cal") == '0' || $this->get_param("pwizard") == '1')
@@ -600,26 +886,28 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     function gutenberg_block() {
         global $wpdb;
 
-        wp_enqueue_script( 'cfte_gutenberg_editor', plugins_url('/js/block.js', __FILE__));
+        wp_enqueue_script(
+            'cfte_gutenberg_editor',
+            plugins_url('/js/block.js?nc=2', __FILE__),
+            array('wp-blocks', 'wp-element', 'wp-components', 'wp-server-side-render', 'wp-block-editor'),
+            false,
+            true
+        );
 
-        wp_enqueue_style('cfte-publicstyle', plugins_url('css/stylepublic.css', __FILE__));        
-
-        wp_deregister_script($this->prefix.'_validate_script');
-        wp_register_script($this->prefix.'_validate_script', plugins_url('/js/jquery.validate.js', __FILE__));
-        wp_enqueue_script( $this->prefix.'_builder_script',
-               plugins_url('/js/fbuilderf.jquery.js?nc=3', __FILE__),array("jquery","jquery-ui-core","jquery-ui-datepicker","jquery-ui-widget","jquery-ui-position","jquery-ui-tooltip",$this->prefix."_validate_script"), false, true );
+        wp_enqueue_style('cfte-publicstyle', plugins_url('css/stylepublic.css', __FILE__));
 
         $forms = array();
         $rows = $wpdb->get_results("SELECT id,form_name FROM ".$wpdb->prefix.$this->table_items." ORDER BY form_name");
         foreach ($rows as $item)
            $forms[] = array (
-                            'value' => $item->id,
+                            'value' => (string) $item->id,
                             'label' => $item->form_name,
                             );
 
         wp_localize_script( 'cfte_gutenberg_editor', 'cfte_forms', array(
-                            'forms' => $forms,
-                            'siteUrl' => get_site_url()
+                            'forms'    => $forms,
+                            'siteUrl'  => get_site_url(),
+                            'adminUrl' => admin_url( 'admin.php?page=' . $this->menu_parameter ),
                           ) );
     }
 
@@ -653,27 +941,131 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             return $this->filter_content( array( 'id' => $form_id ) );
         }
 
-        // 5. Handle Editor Output
+        // 5. Handle Editor Output — render a lightweight, disabled HTML preview of the form's fields
         $this->setId( $form_id );
 
-        // Prevent PHP warning if instanceId is missing
-        $instance_id = ! empty( $atts['instanceId'] ) ? $atts['instanceId'] : wp_rand( 10000, 99999 );
-        $escaped_id  = esc_attr( $instance_id );
+        $form_name    = $this->get_option( 'form_name', __( 'Contact Form', 'contact-form-to-email' ) );
+        $submit_label = trim( (string) $this->get_option( 'vs_text_submitbtn', 'Submit' ) );
+        if ( $submit_label === '' ) {
+            $submit_label = __( 'Submit', 'contact-form-to-email' );
+        }
 
-        // Clean up the form structure string
-        $form_structure = esc_attr( $this->get_option( 'form_structure' ) );
-        $form_structure = str_replace( array( "\r", "\n" ), '', $form_structure );
+        $raw_json  = $this->cleanJSON( $this->get_option( 'form_structure', CP_CFEMAIL_DEFAULT_form_structure ) );
+        $form_data = json_decode( $raw_json );
 
-        // Use sprintf for a clean, readable HTML template
-        return sprintf(
-            '<div style="padding: 30px 20px; border: 2px dashed #c3c4c7; background-color: #f6f7f7; border-radius: 8px; text-align: center; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Oxygen-Sans, Ubuntu, Cantarell, \'Helvetica Neue\', sans-serif;">
-                <span style="font-size: 32px; display: block; margin-bottom: 12px;">✅</span>
-                <strong style="font-size: 16px; color: #1d2327; display: block; margin-bottom: 8px;">%1$s</strong>
-                <span style="font-size: 14px; color: #50575e;">%2$s</span>
-            </div>',
-            esc_html__( 'OK, contact form selected. Great!', 'contact-form-to-email' ),
-            esc_html__( 'The contact form will appear here when viewed in the public website.', 'contact-form-to-email' )
-        );
+        $header_html = '';
+        if ( is_array( $form_data ) && ! empty( $form_data[1][0] ) ) {
+            $meta = $form_data[1][0];
+            if ( ! empty( $meta->title ) ) {
+                $header_html .= '<div style="font-size:18px;font-weight:700;color:#0f172a;margin:0 0 4px;">' . esc_html( $meta->title ) . '</div>';
+            }
+            if ( ! empty( $meta->description ) ) {
+                $header_html .= '<div style="font-size:13px;color:#475569;margin:0 0 14px;line-height:1.45;">' . esc_html( $meta->description ) . '</div>';
+            }
+        }
+
+        $fields_html = '';
+        if ( is_array( $form_data ) && ! empty( $form_data[0] ) && is_array( $form_data[0] ) ) {
+            $fields_html .= '<div style="display:flex;flex-wrap:wrap;gap:12px;">';
+            foreach ( $form_data[0] as $field ) {
+                $ftype      = isset( $field->ftype ) ? (string) $field->ftype : 'ftext';
+                $title      = isset( $field->title ) ? (string) $field->title : '';
+                $required   = ! empty( $field->required );
+                $predefined = isset( $field->predefined ) ? (string) $field->predefined : '';
+                $userhelp   = isset( $field->userhelp ) ? (string) $field->userhelp : '';
+                $csslayout  = isset( $field->csslayout ) ? (string) $field->csslayout : '';
+                $size       = isset( $field->size ) ? (string) $field->size : 'medium';
+
+                // Column width mapping
+                $flex_basis = '100%';
+                if ( preg_match( '/\bcolumn4\b/', $csslayout ) ) {
+                    $flex_basis = 'calc(25% - 9px)';
+                } elseif ( preg_match( '/\bcolumn3\b/', $csslayout ) ) {
+                    $flex_basis = 'calc(33.333% - 8px)';
+                } elseif ( preg_match( '/\bcolumn2\b/', $csslayout ) ) {
+                    $flex_basis = 'calc(50% - 6px)';
+                }
+
+                // Input width mapping (full column width when placed in columns)
+                $input_width = '100%';
+                if ( $flex_basis === '100%' ) {
+                    if ( $size === 'small' ) {
+                        $input_width = '35%';
+                    } elseif ( $size === 'medium' ) {
+                        $input_width = '65%';
+                    }
+                }
+
+                $req_mark    = $required ? '<span style="color:#dc2626;margin-left:3px;">*</span>' : '';
+                $input_style = 'width:' . $input_width . ';max-width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#ffffff;color:#64748b;font-size:13px;box-sizing:border-box;';
+
+                $fields_html .= '<div style="flex:0 0 ' . $flex_basis . ';min-width:120px;box-sizing:border-box;">';
+
+                if ( $ftype === 'fSectionBreak' ) {
+                    $fields_html .= '<hr style="border:0;border-top:1px solid #e2e8f0;margin:8px 0;" />';
+                    if ( $title !== '' ) {
+                        $fields_html .= '<div style="font-weight:700;font-size:14px;color:#0f172a;">' . esc_html( $title ) . '</div>';
+                    }
+                } elseif ( $ftype === 'fCommentArea' ) {
+                    $fields_html .= '<div style="font-size:13px;color:#475569;padding:4px 0;">' . esc_html( $userhelp !== '' ? $userhelp : $title ) . '</div>';
+                } elseif ( $ftype === 'facceptance' ) {
+                    $fields_html .= '<label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#0f172a;font-weight:500;">'
+                        . '<input type="checkbox" disabled="disabled" style="margin:0;" />'
+                        . '<span>' . esc_html( $title ) . $req_mark . '</span>'
+                        . '</label>';
+                } elseif ( $ftype === 'ftextarea' ) {
+                    $fields_html .= '<label style="display:block;font-size:13px;font-weight:600;color:#0f172a;margin-bottom:5px;">' . esc_html( $title ) . $req_mark . '</label>'
+                        . '<textarea disabled="disabled" rows="3" placeholder="' . esc_attr( $predefined ) . '" style="' . $input_style . 'resize:none;"></textarea>';
+                } elseif ( $ftype === 'fdropdown' ) {
+                    $first_choice = ( ! empty( $field->choices ) && is_array( $field->choices ) ) ? $field->choices[0] : __( 'Select an option...', 'contact-form-to-email' );
+                    $fields_html .= '<label style="display:block;font-size:13px;font-weight:600;color:#0f172a;margin-bottom:5px;">' . esc_html( $title ) . $req_mark . '</label>'
+                        . '<select disabled="disabled" style="' . $input_style . '"><option>' . esc_html( $first_choice ) . '</option></select>';
+                } elseif ( $ftype === 'fradio' || $ftype === 'fcheck' ) {
+                    $itype = ( $ftype === 'fradio' ) ? 'radio' : 'checkbox';
+                    $fields_html .= '<div style="font-size:13px;font-weight:600;color:#0f172a;margin-bottom:5px;">' . esc_html( $title ) . $req_mark . '</div>';
+                    $choices = ( ! empty( $field->choices ) && is_array( $field->choices ) ) ? $field->choices : array();
+                    foreach ( $choices as $ch ) {
+                        $fields_html .= '<label style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px;color:#334155;">'
+                            . '<input type="' . $itype . '" disabled="disabled" style="margin:0;" /> ' . esc_html( $ch )
+                            . '</label>';
+                    }
+                } else {
+                    $html_type = ( $ftype === 'femail' ) ? 'email' : ( $ftype === 'fpassword' ? 'password' : 'text' );
+                    $placeholder = $predefined !== '' ? $predefined : ( $ftype === 'femail' ? 'name@example.com' : '' );
+                    $fields_html .= '<label style="display:block;font-size:13px;font-weight:600;color:#0f172a;margin-bottom:5px;">' . esc_html( $title ) . $req_mark . '</label>'
+                        . '<input type="' . $html_type . '" disabled="disabled" value="" placeholder="' . esc_attr( $placeholder ) . '" style="' . $input_style . '" />';
+                }
+
+                if ( $userhelp !== '' && $ftype !== 'fCommentArea' ) {
+                    $fields_html .= '<div style="font-size:11.5px;color:#64748b;margin-top:4px;">' . esc_html( $userhelp ) . '</div>';
+                }
+
+                $fields_html .= '</div>';
+            }
+            $fields_html .= '</div>';
+        } else {
+            $fields_html = '<div style="font-size:13px;color:#64748b;font-style:italic;">' . esc_html__( 'This form has no fields yet.', 'contact-form-to-email' ) . '</div>';
+        }
+
+        $captcha_note = '';
+        if ( $this->get_option( 'cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha ) === 'true' ) {
+            $captcha_note = '<div style="margin-top:12px;padding:8px 12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;font-size:12px;color:#475569;display:inline-block;">🛡️ '
+                . esc_html__( 'Anti-spam Captcha Verification', 'contact-form-to-email' )
+                . '</div>';
+        }
+
+        return '<div class="cfte-gutenberg-preview" style="border:1px solid #e2e8f0;background:#ffffff;border-radius:10px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,23,42,0.06);font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;pointer-events:none;user-select:none;">'
+            . '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #f1f5f9;">'
+            . '<span style="font-size:12px;font-weight:700;color:#4f46e5;background:#eef2ff;padding:3px 10px;border-radius:999px;">✉️ ' . esc_html( $form_name ) . ' (#' . $form_id . ')</span>'
+            . '<span style="font-size:11.5px;color:#64748b;">' . esc_html__( 'Editor Preview', 'contact-form-to-email' ) . '</span>'
+            . '</div>'
+            . $header_html
+            . $fields_html
+            . $captcha_note
+            . '<div style="margin-top:16px;">'
+            . '<button type="button" disabled="disabled" style="background:#4f46e5;color:#ffffff;border:none;border-radius:7px;padding:9px 20px;font-size:13.5px;font-weight:600;opacity:0.95;">' . esc_html( $submit_label ) . '</button>'
+            . '</div>'
+            . '</div>';
         
         /**$is_gutemberg_editor = defined( 'REST_REQUEST' ) && REST_REQUEST && ! empty( $_REQUEST['context'] ) && 'edit' === $_REQUEST['context'];
         if (!$is_gutemberg_editor)
@@ -690,14 +1082,22 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
 
     function insert_adminScripts($hook) {
-        if ($this->get_param("page") == $this->menu_parameter && $this->get_param("addbk") != '1' && !$this->get_param("edititem"))
+        $current_page = trim( (string) $this->get_param("page"), '/' );
+        $plugin_pages = array(
+            $this->menu_parameter,
+            $this->menu_parameter . '_messages',
+            $this->menu_parameter . '_reports',
+            $this->menu_parameter . '_addons',
+            $this->menu_parameter . '_tools',
+        );
+        if (in_array($current_page, $plugin_pages, true) && $this->get_param("addbk") != '1' && !$this->get_param("edititem"))
         {           
-            wp_enqueue_script( $this->prefix.'_builder_script', plugins_url('/js/fbuilderf.jquery.js?nc=3', __FILE__),array("jquery","jquery-ui-core","jquery-ui-sortable","jquery-ui-tabs","jquery-ui-droppable","jquery-ui-button","jquery-ui-datepicker") );
+            wp_enqueue_script( $this->prefix.'_builder_script', plugins_url('/js/fbuilderf.jquery.js?nc=5', __FILE__),array("jquery","jquery-ui-core","jquery-ui-sortable","jquery-ui-tabs","jquery-ui-droppable","jquery-ui-button","jquery-ui-datepicker") );
             wp_enqueue_style('cfte-adminstyles', plugins_url('css/style.css', __FILE__) );
             wp_enqueue_style('cfte-admincalendarstyles', plugins_url('css/cupertino/jquery-ui-1.8.20.custom.css', __FILE__) );
             wp_enqueue_style('cfte-newadminstyle', plugins_url('/css/newadminlayout.css', __FILE__));
             //wp_enqueue_style('jquery-style', 'https://ajax.googleapis.com/ajax/libs/jqueryui/1.8.2/themes/smoothness/jquery-ui.css');
-			if ($this->get_param("report") == '1')
+			if ($this->get_param("report") == '1' || $current_page == $this->menu_parameter . '_reports')
 				wp_enqueue_script( $this->prefix.'_excanvas', plugins_url('/js/excanvas.min.js', __FILE__));
         }
         if( 'post.php' != $hook  && 'post-new.php' != $hook )
@@ -716,17 +1116,39 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
         if ($this->get_param('cp_contactformtoemail_id')) $this->item = intval($this->get_param('cp_contactformtoemail_id'));
 
-        if ($action == "wizard" && current_user_can('manage_options') && wp_verify_nonce( $_POST['anonce'], 'cpappb_actions_pwizard'))
+        if ($action == "wizard" && current_user_can('manage_options') && isset($_POST['anonce']) && wp_verify_nonce( $_POST['anonce'], 'cpappb_actions_pwizard'))
         {
-            $shortcode = '['.$this->shorttag.' id="'.$this->item .'"]';
+            $whereto       = isset($_POST["whereto"]) ? sanitize_text_field($_POST["whereto"]) : '0';
+            $publishpage   = isset($_POST["publishpage"]) ? sanitize_text_field($_POST["publishpage"]) : '';
+            $publishpost   = isset($_POST["publishpost"]) ? sanitize_text_field($_POST["publishpost"]) : '';
+            $posttitle     = isset($_POST["posttitle"]) ? sanitize_text_field($_POST["posttitle"]) : 'Contact Form';
             $publishstatus = (isset($_POST["publishstatus"]) && $_POST["publishstatus"] === 'draft') ? 'draft' : 'publish';
+            $placement     = (isset($_POST["embedplacement"]) && $_POST["embedplacement"] === 'top') ? 'top' : 'bottom';
+            $embedmode     = (isset($_POST["embedmode"]) && $_POST["embedmode"] === 'shortcode') ? 'shortcode' : 'block';
+
+            $target_post_type = ($whereto == '1' || $whereto == '3') ? 'post' : 'page';
+            $use_block = (
+                $embedmode === 'block' &&
+                function_exists('register_block_type') &&
+                ( ! function_exists('use_block_editor_for_post_type') || use_block_editor_for_post_type($target_post_type) )
+            );
+
+            $shortcode = '['.$this->shorttag.' id="'.intval($this->item).'"]';
+            if ($use_block) {
+                $instance_id = intval($this->item) . wp_rand(10000, 99999);
+                $content = '<!-- wp:cfte/form-rendering {"formId":"' . intval($this->item) . '","instanceId":"' . $instance_id . '"} /-->';
+            } else {
+                $content = $shortcode;
+            }
+
             $this->postURL = $this->publish_on(
-                sanitize_text_field($_POST["whereto"]),
-                sanitize_text_field(@$_POST["publishpage"]),
-                sanitize_text_field(@$_POST["publishpost"]),
-                $shortcode,
-                sanitize_text_field($_POST["posttitle"]),
-                $publishstatus
+                $whereto,
+                $publishpage,
+                $publishpost,
+                $content,
+                $posttitle,
+                $publishstatus,
+                $placement
             );
             return;
         }
@@ -738,12 +1160,21 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     }
 
 
-    private function publish_on($whereto, $publishpage = '', $publishpost = '', $content = '', $posttitle = 'Contact Form', $publishstatus = 'publish')
+    private function publish_on($whereto, $publishpage = '', $publishpost = '', $content = '', $posttitle = 'Contact Form', $publishstatus = 'publish', $placement = 'bottom')
     {
         global $wpdb;
-        $id = '';
-        if ($whereto == '0' || $whereto =='1') // new page or post
+        $id = 0;
+        $this->publishError = '';
+        $this->postID = 0;
+        $this->postEditURL = '';
+        $this->postStatus = $publishstatus;
+
+        if ($whereto == '0' || $whereto == '1') // new page or post
         {
+            $posttitle = trim((string) $posttitle);
+            if ($posttitle === '') {
+                $posttitle = __('Contact Form', 'contact-form-to-email');
+            }
             $my_post = array(
               'post_title'   => $posttitle,
               'post_type'    => ($whereto == '0' ? 'page' : 'post'),
@@ -753,25 +1184,50 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
             // Insert the post into the database
             $id = wp_insert_post( $my_post );
+            if ( is_wp_error( $id ) || empty( $id ) ) {
+                $this->publishError = __( 'Could not create the new page or post. Please try again.', 'contact-form-to-email' );
+                return '';
+            }
         }
         else
         {
             $id = intval($whereto == '2' ? $publishpage : $publishpost);
-            $post = get_post( $id );
-            if ( $post ) {
-                $pos = strpos($post->post_content, $content);
-                if ($pos === false)
-                {
-                    $my_post = array(
-                          'ID'           => $id,
-                          'post_content' => $content . $post->post_content,
-                      );
-                    // Update the post into the database
-                    wp_update_post( $my_post );
+            $post = $id > 0 ? get_post( $id ) : null;
+            if ( ! $post ) {
+                $this->publishError = __( 'Please select an existing page or post to embed the form.', 'contact-form-to-email' );
+                return '';
+            }
+            $this->postStatus = $post->post_status;
+
+            $form_id_int    = intval($this->item);
+            $has_shortcode  = ( strpos($post->post_content, '['.$this->shorttag.' id="'.$form_id_int.'"]') !== false );
+            $has_block      = ( strpos($post->post_content, 'wp:cfte/form-rendering {"formId":"'.$form_id_int.'"') !== false );
+            if ( ! $has_shortcode && ! $has_block )
+            {
+                $existing = $post->post_content;
+                if ( $placement === 'top' ) {
+                    $new_content = $content . ( trim($existing) !== '' ? "\n\n" . $existing : '' );
+                } else {
+                    $new_content = ( trim($existing) !== '' ? rtrim($existing) . "\n\n" : '' ) . $content;
                 }
+                $my_post = array(
+                    'ID'           => $id,
+                    'post_content' => $new_content,
+                );
+                wp_update_post( $my_post );
             }
         }
-        return get_permalink($id);
+
+        if ( ! empty( $id ) && ! is_wp_error( $id ) ) {
+            $this->postID = intval($id);
+            $this->postEditURL = get_edit_post_link( $id, 'raw' );
+            update_option( 'cfte_onboarding_published', '1' );
+            if ( $this->postStatus === 'draft' && function_exists('get_preview_post_link') ) {
+                return get_preview_post_link( $id );
+            }
+            return get_permalink( $id );
+        }
+        return '';
     }
 
 
@@ -906,8 +1362,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         {
             if (
                 (!isset($_POST["cftecontrolmessage"]) || $_POST["cftecontrolmessage"] != '') ||
-                (!isset($_POST["cftehp"]) || $_POST["cftehp"] != '25') ||
-                !wp_verify_nonce( $_POST['anonce'], 'cfte_actions_emailform')
+                (!isset($_POST["cftehp"]) || $_POST["cftehp"] != '25')
                )
                {
                    echo 'Invisible antispam protection prevented this submission. Please contact our support service if you think this is an error. Thank you.';
@@ -915,7 +1370,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                }
         }
         
-        if (!wp_verify_nonce( $_POST['anonce'], 'cfte_actions_emailform'))
+        if (!isset($_POST['anonce']) || !wp_verify_nonce( $_POST['anonce'], 'cfte_actions_emailform'))
         {
             echo 'Nonce not detected. Possible spam. Antispam protection prevented this submission. Please contact our support service if you think this is an error. Thank you.';
             exit;
@@ -934,15 +1389,21 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         //---------------------------       
         $form_data = json_decode($this->cleanJSON($this->get_option('form_structure', CP_CFEMAIL_DEFAULT_form_structure)));
         $fields = array();
-        foreach ($form_data[0] as $item)
+        $first_email_field = '';
+        if (is_array($form_data) && isset($form_data[0]) && is_array($form_data[0]))
         {
-            $fields[$item->name] = $item->title;
-            if ($item->ftype == 'fPhone') // join fields for phone fields
+            foreach ($form_data[0] as $item)
             {
-                for($i=0; $i<=substr_count($item->dformat," "); $i++)
+                $fields[$item->name] = $item->title;
+                if ($first_email_field === '' && isset($item->ftype) && $item->ftype == 'femail')
+                    $first_email_field = $item->name;
+                if ($item->ftype == 'fPhone') // join fields for phone fields
                 {
-                    $_POST[$item->name.$sequence] .= ($_POST[$item->name.$sequence."_".$i]!=''?($i==0?'':'-').$_POST[$item->name.$sequence."_".$i]:'');
-                    unset($_POST[$item->name.$sequence."_".$i]);
+                    for($i=0; $i<=substr_count($item->dformat," "); $i++)
+                    {
+                        $_POST[$item->name.$sequence] .= ($_POST[$item->name.$sequence."_".$i]!=''?($i==0?'':'-').$_POST[$item->name.$sequence."_".$i]:'');
+                        unset($_POST[$item->name.$sequence."_".$i]);
+                    }
                 }
             }
         }
@@ -986,11 +1447,14 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         // insert into database
         //---------------------------
         $wpdb->query("ALTER TABLE ".$wpdb->prefix.$this->table_messages." CHANGE `ipaddr` `ipaddr` VARCHAR(250)");
-        $to = $this->get_option('cu_user_email_field', CP_CFEMAIL_DEFAULT_cu_user_email_field);
+        $to = trim((string) $this->get_option('cu_user_email_field', CP_CFEMAIL_DEFAULT_cu_user_email_field));
+        if (($to === '' || !isset($fields[$to])) && $first_email_field !== '')
+            $to = $first_email_field;
+        $notify_to_val = ($to !== '' && isset($_POST[$to.$sequence])) ? sanitize_email($_POST[$to.$sequence]) : '';
         if (isset($_POST["edititem"]) && $_POST["edititem"] && current_user_can('edit_pages'))
         {
             $rows_affected = $wpdb->update( $wpdb->prefix.$this->table_messages, array( 
-                                                                                    'notifyto' => sanitize_email(@$_POST[$to.$sequence]?$_POST[$to.$sequence]:''),
+                                                                                    'notifyto' => $notify_to_val,
                                                                                     'posted_data' => serialize($params),
                                                                                     'data' =>$buffer_A
                                                                                    ),
@@ -1003,7 +1467,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             $rows_affected = $wpdb->insert( $wpdb->prefix.$this->table_messages, array( 'formid' => $this->item,
                                                                                     'time' => current_time('mysql'),
                                                                                     'ipaddr' => ($saveipaddr?$this->getRealUserIP():'-'),
-                                                                                    'notifyto' => sanitize_email(@$_POST[$to.$sequence]?$_POST[$to.$sequence]:''),
+                                                                                    'notifyto' => $notify_to_val,
                                                                                     'posted_data' => serialize($params),
                                                                                     'data' =>$buffer_A
                                                                                    ) );
@@ -1036,9 +1500,16 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         $this->ready_to_go_reservation($item_number, "", $params);
 
         if ($is_authorized_admin)
-          return;
+        {
+            if (isset($_POST[$this->prefix."_pform_status"]) && $_POST[$this->prefix."_pform_status"] == '1')
+            {
+                echo 'OK';
+                exit();
+            }
+            return;
+        }
          
-        if ($_POST[ $this->prefix."_pform_status"] == '1')
+        if (isset($_POST[ $this->prefix."_pform_status"]) && $_POST[ $this->prefix."_pform_status"] == '1')
             echo 'OK';
         else
             header("Location: ".$this->get_option('fp_return_page', CP_CFEMAIL_DEFAULT_fp_return_page));
@@ -1122,9 +1593,11 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
         // 2- Send copy to user
         //---------------------------
-        $to = $this->get_option('cu_user_email_field', CP_CFEMAIL_DEFAULT_cu_user_email_field);
-        $_POST[$to] = $myrows[0]->notifyto;
-        if ((trim($_POST[$to]) != '' || $payer_email != '') && 'true' == $this->get_option('cu_enable_copy_to_user', CP_CFEMAIL_DEFAULT_cu_enable_copy_to_user))
+        $to = trim((string) $this->get_option('cu_user_email_field', CP_CFEMAIL_DEFAULT_cu_user_email_field));
+        $user_email = trim((string) $myrows[0]->notifyto);
+        if ($to !== '')
+            $_POST[$to] = $user_email;
+        if (($user_email != '' || $payer_email != '') && 'true' == $this->get_option('cu_enable_copy_to_user', CP_CFEMAIL_DEFAULT_cu_enable_copy_to_user))
         {
             if ('html' == $this->get_option('cu_emailformat', CP_CFEMAIL_DEFAULT_email_format))
                 $message = str_replace('<'.'%INFO%'.'>',str_replace("\n","<br />",str_replace('<','&lt;',$buffer_A)).'</pre>',$this->get_option('cu_message', CP_CFEMAIL_DEFAULT_cu_message));
@@ -1147,12 +1620,12 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             if (!strpos($from,">"))
                 $from = '"'.$from.'" <'.$from.'>';
 
-            if ($_POST[$to] != '')
-                wp_mail(trim($_POST[$to]), $subject, $message,
+            if ($user_email != '')
+                wp_mail($user_email, $subject, $message,
                         "From: ".$from."\r\n".
                         $content_type.
                         "X-Mailer: PHP/" . phpversion());
-            if ($_POST[$to] != $payer_email && $payer_email != '')
+            if ($user_email != $payer_email && $payer_email != '')
                 wp_mail(trim($payer_email), $subject, $message,
                         "From: ".$from."\r\n".
                         $content_type.
@@ -1221,30 +1694,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                     $_POST[$item] = stripcslashes($value);
         
         
-        if (false == get_option('CFTE_ONE_TIME_2UPDATE',false)) 
-        {            
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "rep_enable", "text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "rep_days", "text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "rep_hour", "text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "rep_emails", "text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "rep_subject", "text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "rep_emailformat", "text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "rep_message", "text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items,'vs_text_page',"text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items,'vs_text_of',"text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items,'vs_text_submitbtn',"text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items,'vs_text_previousbtn',"text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items,'vs_text_nextbtn',"text");
-            
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "onsubmitaction", "text");
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "fp_return_message", "text");        
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "fp_enableemail", "text");
-            
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "fp_emailfrommethod", "text");
-            
-            $this->add_field_verify($wpdb->prefix.$this->table_items, "cv_enable_captchaintelligent", "text");
-            update_option('CFTE_ONE_TIME_2UPDATE',true);
-        }        
+        $this->ensure_form_table_columns();        
         
 
 
@@ -1308,6 +1758,8 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                               'cv_text_enter_valid_captcha' => sanitize_text_field($_POST['cv_text_enter_valid_captcha'])
     	                     )
                         , array( 'id' => $this->item ), null, array( '%d' ));
+
+        update_option( 'cfte_onboarding_form_saved', '1' );
                         
         if (isset($_POST["savepublish"]))
         {
@@ -1866,6 +2318,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         $this->render_email_diagnostic_report( $results );
         $html_output = ob_get_clean();
 
+        update_option( 'cfte_onboarding_email_tested', '1' );
         wp_send_json_success( [ 'html' => $html_output ] );
     }
     
@@ -2057,7 +2510,33 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         }
 
         wp_send_json_success('Reply sent successfully!');
-    }    
+    }
+
+
+    /**
+     * Public AJAX Handler: Return a fresh form submission nonce for cached pages
+     */
+    function handle_get_nonce_ajax() {
+        nocache_headers();
+        wp_send_json_success(array(
+            'nonce' => wp_create_nonce('cfte_actions_emailform'),
+        ));
+    }
+
+
+    /**
+     * AJAX Handler: Dismiss the 3-step Quickstart Checklist on the Forms Dashboard
+     */
+    function handle_dismiss_quickstart_ajax() {
+        check_ajax_referer( 'cfte_quickstart_nonce', 'nonce' );
+
+        if ( ! current_user_can( 'edit_pages' ) ) {
+            wp_send_json_error( 'Unauthorized access.' );
+        }
+
+        update_option( 'cfte_quickstart_dismissed', '1' );
+        wp_send_json_success( array( 'dismissed' => true ) );
+    }
 
 } // end class
 

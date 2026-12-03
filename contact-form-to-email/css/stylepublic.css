@@ -141,13 +141,29 @@
     }
 }
 
-/* Multi-Column Layouts */
-.fields.column2 { float: left; width: 49.9%; padding-right: 12px; }
-.fields.column3 { float: left; width: 33.3%; padding-right: 12px; }
-.fields.column4 { float: left; width: 24.9%; padding-right: 12px; }
-.fields.column2 .large { width: 98%; }
-.fields.column3 .large { width: 97%; }
-.fields.column4 .large { width: 96%; }
+/* Multi-Column Layouts & Float Clearing */
+#fbuilder .pbreak::after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+#fbuilder .fields:not(.column2):not(.column3):not(.column4) {
+    clear: both;
+}
+
+#fbuilder .fields.column2 { float: left; width: 50%; padding-right: 14px; box-sizing: border-box; }
+#fbuilder .fields.column3 { float: left; width: 33.333%; padding-right: 14px; box-sizing: border-box; }
+#fbuilder .fields.column4 { float: left; width: 25%; padding-right: 14px; box-sizing: border-box; }
+#fbuilder .fields.column2 .large,
+#fbuilder .fields.column2 .medium,
+#fbuilder .fields.column2 .small,
+#fbuilder .fields.column3 .large,
+#fbuilder .fields.column3 .medium,
+#fbuilder .fields.column3 .small,
+#fbuilder .fields.column4 .large,
+#fbuilder .fields.column4 .medium,
+#fbuilder .fields.column4 .small { width: 100% !important; }
 
 .one_column {}
 .two_column { float: left; width: 48%; }
@@ -193,9 +209,9 @@
 }
 
 @media (max-width: 640px) {
-    .fields.column2,
-    .fields.column3,
-    .fields.column4,
+    #fbuilder .fields.column2,
+    #fbuilder .fields.column3,
+    #fbuilder .fields.column4,
     .two_column,
     .three_column,
     .left_aligned .fields > label,
@@ -272,6 +288,7 @@
 
 /* Captcha Area */
 #fbuilder .cpfieldcaptcha {
+    clear: both;
     padding: 8px 0;
     margin: 6px 0;
     overflow: visible;

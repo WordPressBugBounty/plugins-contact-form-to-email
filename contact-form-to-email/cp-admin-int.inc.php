@@ -23,9 +23,9 @@ if ( $this->item <= 0 ) {
 $nonce = wp_create_nonce( 'cfpoll_update_actions_post_' . intval($this->item) );
     
 if (!defined('CP_CFEMAIL_DEFAULT_fp_from_email'))
-    define('CP_CFEMAIL_DEFAULT_fp_from_email', get_the_author_meta('user_email', get_current_user_id()) );
+    define('CP_CFEMAIL_DEFAULT_fp_from_email', $this->get_default_from_email() );
 if (!defined('CP_CFEMAIL_DEFAULT_fp_destination_emails'))
-    define('CP_CFEMAIL_DEFAULT_fp_destination_emails', CP_CFEMAIL_DEFAULT_fp_from_email);
+    define('CP_CFEMAIL_DEFAULT_fp_destination_emails', $this->get_default_destination_email() );
 
 $settings_saved = ( 'POST' == $_SERVER['REQUEST_METHOD'] && isset( $_POST[$this->prefix.'_post_options'] ) );
 $form_name      = $this->get_option('form_name', 'Contact Form');
@@ -478,6 +478,65 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
         min-width: 100% !important;
     }
 
+    /* Visual Field Width Picker inside Form Builder */
+    .cfte-width-picker {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin-top: 6px;
+    }
+    .cfte-width-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 7px 6px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        background: #ffffff;
+        color: #475569;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        line-height: 1.2;
+    }
+    .cfte-width-btn:hover {
+        border-color: var(--cfte-primary);
+        color: var(--cfte-primary);
+        background: var(--cfte-primary-light);
+    }
+    .cfte-width-btn.is-active {
+        background: var(--cfte-primary);
+        border-color: var(--cfte-primary);
+        color: #ffffff;
+        box-shadow: 0 1px 3px rgba(79, 70, 229, 0.25);
+    }
+    .cfte-width-bar {
+        display: flex;
+        gap: 2px;
+        width: 28px;
+        height: 6px;
+    }
+    .cfte-width-bar span {
+        flex: 1;
+        background: currentColor;
+        border-radius: 2px;
+        opacity: 0.75;
+    }
+    .cfte-width-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 700;
+        background: #eef2ff;
+        color: #4f46e5;
+        border: 1px solid #c7d2fe;
+    }
+
     /* Pro Upgrade Banner inside Builder */
     .cfte-pro-banner {
         background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
@@ -558,6 +617,11 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
         <span>✅ <strong><?php esc_html_e('Settings saved!', 'contact-form-to-email'); ?></strong> <?php esc_html_e('Your contact form configuration has been updated.', 'contact-form-to-email'); ?></span>
         <button type="button" class="cfte-copy-btn" onclick="this.parentElement.style.display='none'">Dismiss</button>
     </div>
+    <?php elseif ( isset( $_GET['created'] ) && $_GET['created'] == '1' ) : ?>
+    <div id="setting-error-settings_updated" class="cfte-toast">
+        <span>🎉 <strong><?php esc_html_e('New form created!', 'contact-form-to-email'); ?></strong> <?php esc_html_e('Customize your fields and email settings below, then click Save & Publish.', 'contact-form-to-email'); ?></span>
+        <button type="button" class="cfte-copy-btn" onclick="this.parentElement.style.display='none'">Dismiss</button>
+    </div>
     <?php endif; ?>
 
     <form method="post" action="" name="cpformconf" id="cpformconf"> 
@@ -601,10 +665,10 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
         <div class="cfte-tabs-bar">
             <div class="cfte-tabs-list" role="tablist">
                 <button type="button" class="cfte-tab-trigger ahb-step ahb-step-active" data-step="1">
-                    ✉️ 1. <?php esc_html_e('Email Settings', 'contact-form-to-email'); ?>
+                    🎨 1. <?php esc_html_e('Form Builder', 'contact-form-to-email'); ?>
                 </button>
                 <button type="button" class="cfte-tab-trigger ahb-step" data-step="2">
-                    🎨 2. <?php esc_html_e('Form Builder', 'contact-form-to-email'); ?>
+                    ✉️ 2. <?php esc_html_e('Email Settings', 'contact-form-to-email'); ?>
                 </button>
                 <button type="button" class="cfte-tab-trigger ahb-step" data-step="3">
                     🤝 3. <?php esc_html_e('Autoreply to Customer', 'contact-form-to-email'); ?>
@@ -627,9 +691,99 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
         <div class="ahb-adintsection-container">
 
             <!-- ==========================================
-                 STEP 1: EMAIL SETTINGS & SUBMISSION ACTION
+                 STEP 1: FORM BUILDER
                  ========================================== -->
             <div class="ahb-adintsection ahb-adintsection-active" data-step="1">
+                <div class="cfte-card">
+                    <div class="cfte-card-header">
+                        <div>
+                            <h3 class="cfte-card-title">🎨 <?php esc_html_e('Visual Form Builder', 'contact-form-to-email'); ?></h3>
+                            <p class="cfte-card-desc"><?php esc_html_e('Drag, drop, and configure fields for your contact form.', 'contact-form-to-email'); ?></p>
+                        </div>
+                    </div>
+                    <div class="cfte-card-body cfte-builder-wrap">
+                        <input type="hidden" name="form_structure_control" id="form_structure_control" value="&quot;&quot;&quot;&quot;&quot;&quot;" />
+                        <input type="hidden" name="form_structure" id="form_structure" size="180" value="<?php echo str_replace('"','&quot;',str_replace("\r","",str_replace("\n","",esc_attr($this->cleanJSON($this->get_option('form_structure', CP_CFEMAIL_DEFAULT_form_structure)))))); ?>" />             
+                            
+                        <script type="text/javascript">                 
+                        if (typeof jQuery === "undefined") {
+                            document.write ("<"+"script type='text/javascript' src='https://ajax.googleapis.com/ajax/libs/jquery/1.7.2/jquery.min.js'></"+"script>");
+                            document.write ("<"+"script type='text/javascript' src='https://ajax.googleapis.com/ajax/libs/jqueryui/1.8.20/jquery-ui.min.js'></"+"script>");
+                        }
+                        $easyFormQuery = jQuery.noConflict();
+                        if (typeof $easyFormQuery == 'undefined')
+                        {
+                            document.write ("<"+"script type='text/javascript' src='<?php echo plugins_url('js/jquery.validate.js', __FILE__); ?>'></"+"script>");         
+                            document.write ("<"+"script type='text/javascript' src='<?php echo plugins_url('js/fbuilderf.jquery.js?nc=1', __FILE__); ?>'></"+"script>");         
+                        } 
+                        </script> 
+                                
+                        <script>
+                        jQuery(window).on('load', function(){
+                            $easyFormQuery(document).ready(function() {
+                                var f = $easyFormQuery("#fbuilder").CFTEfbuilder();
+                                window.cfteFBuilderInstance = f;
+                                f.fBuild.loadData("form_structure");
+
+
+                            });
+                        });
+                        </script>
+                        
+                        <div style="background:#fafafa;min-width:600px;" class="form-builder">
+                            <div class="column width50">
+                                <div id="tabs">
+                                    <ul>
+                                        <li><a href="#tabs-1"><?php esc_html_e('Add a Field', 'contact-form-to-email'); ?></a></li>
+                                        <li><a href="#tabs-2"><?php esc_html_e('Field Settings', 'contact-form-to-email'); ?></a></li>
+                                        <li><a href="#tabs-3"><?php esc_html_e('Form Settings', 'contact-form-to-email'); ?></a></li>
+                                    </ul>
+                                    <div id="tabs-1"></div>
+                                    <div id="tabs-2"></div>
+                                    <div id="tabs-3"></div>
+                                </div>	
+                            </div>
+                            <div class="columnr width50 padding10" id="fbuilder">
+                                <div id="formheader"></div>
+                                <div id="fieldlist"></div>
+                            </div>
+                            <div class="clearer"></div>
+                        </div>        
+                    
+                        <div class="cfte-pro-banner">
+                            <div style="flex:1;min-width:280px;">
+                                <h4>⚡ <?php esc_html_e('Unlock the Full Visual Form Builder', 'contact-form-to-email'); ?></h4>
+                                <div style="font-size:13px;color:var(--cfte-text-muted);">
+                                    <?php esc_html_e('This version includes Single Line Text, Email, Textarea, and Acceptance Checkbox. Upgrade to unlock:', 'contact-form-to-email'); ?>
+                                </div>
+                                <ul>
+                                    <li><strong>Conditional Logic:</strong> Hide or show fields dynamically based on user selections.</li>
+                                    <li><strong>File Uploads, Datepickers, Multi-Page Forms</strong> &amp; Sidebar Widget support.</li>
+                                    <li><strong>Payment &amp; Booking Integration:</strong> Stripe, PayPal, Square, Authorize.net, Mollie/iDeal, RedSys &amp; more.</li>
+                                    <li><strong>All Pro Add-ons:</strong> Digital Signatures, Price Calculations, reCAPTCHA/Turnstile, MailChimp &amp; SMS.</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <button type="button" class="cfte-btn cfte-btn-primary" onclick="window.open('https://form2email.dwbooster.com/download?src=activatebtn');">
+                                    🚀 <?php esc_html_e('Activate Full Form Builder', 'contact-form-to-email'); ?>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="cfte-step-nav">
+                            <span></span>
+                            <button type="button" class="cfte-btn cfte-btn-soft" onclick="ahbGoToStep(2);">
+                                <?php esc_html_e('Next Step: Email Settings', 'contact-form-to-email'); ?> &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==========================================
+                 STEP 2: EMAIL SETTINGS & SUBMISSION ACTION
+                 ========================================== -->
+            <div class="ahb-adintsection" data-step="2">
                 <div class="cfte-card">
                     <div class="cfte-card-header">
                         <div>
@@ -804,101 +958,8 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
                         </div>
 
                         <div class="cfte-step-nav">
-                            <span></span>
-                            <button type="button" class="cfte-btn cfte-btn-soft" onclick="ahbGoToStep(2);">
-                                <?php esc_html_e('Next Step: Form Builder', 'contact-form-to-email'); ?> &rarr;
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ==========================================
-                 STEP 2: FORM BUILDER
-                 ========================================== -->
-            <div class="ahb-adintsection" data-step="2">
-                <div class="cfte-card">
-                    <div class="cfte-card-header">
-                        <div>
-                            <h3 class="cfte-card-title">🎨 <?php esc_html_e('Visual Form Builder', 'contact-form-to-email'); ?></h3>
-                            <p class="cfte-card-desc"><?php esc_html_e('Drag, drop, and configure fields for your contact form.', 'contact-form-to-email'); ?></p>
-                        </div>
-                    </div>
-                    <div class="cfte-card-body cfte-builder-wrap">
-                        <input type="hidden" name="form_structure_control" id="form_structure_control" value="&quot;&quot;&quot;&quot;&quot;&quot;" />
-                        <input type="hidden" name="form_structure" id="form_structure" size="180" value="<?php echo str_replace('"','&quot;',str_replace("\r","",str_replace("\n","",esc_attr($this->cleanJSON($this->get_option('form_structure', CP_CFEMAIL_DEFAULT_form_structure)))))); ?>" />             
-                            
-                        <script type="text/javascript">                 
-                        if (typeof jQuery === "undefined") {
-                            document.write ("<"+"script type='text/javascript' src='https://ajax.googleapis.com/ajax/libs/jquery/1.7.2/jquery.min.js'></"+"script>");
-                            document.write ("<"+"script type='text/javascript' src='https://ajax.googleapis.com/ajax/libs/jqueryui/1.8.20/jquery-ui.min.js'></"+"script>");
-                        }
-                        $easyFormQuery = jQuery.noConflict();
-                        if (typeof $easyFormQuery == 'undefined')
-                        {
-                            document.write ("<"+"script type='text/javascript' src='<?php echo plugins_url('js/jquery.validate.js', __FILE__); ?>'></"+"script>");         
-                            document.write ("<"+"script type='text/javascript' src='<?php echo plugins_url('js/fbuilderf.jquery.js?nc=1', __FILE__); ?>'></"+"script>");         
-                        } 
-                        </script> 
-                                
-                        <script>
-                        jQuery(window).on('load', function(){
-                            $easyFormQuery(document).ready(function() {
-                                var f = $easyFormQuery("#fbuilder").CFTEfbuilder();
-                                window.cfteFBuilderInstance = f;
-                                f.fBuild.loadData("form_structure");
-
-                                $easyFormQuery("#saveForm").click(function() {
-                                    f.fBuild.saveData("form_structure");
-                                });
-                            });
-                        });
-                        </script>
-                        
-                        <div style="background:#fafafa;min-width:600px;" class="form-builder">
-                            <div class="column width50">
-                                <div id="tabs">
-                                    <ul>
-                                        <li><a href="#tabs-1"><?php esc_html_e('Add a Field', 'contact-form-to-email'); ?></a></li>
-                                        <li><a href="#tabs-2"><?php esc_html_e('Field Settings', 'contact-form-to-email'); ?></a></li>
-                                        <li><a href="#tabs-3"><?php esc_html_e('Form Settings', 'contact-form-to-email'); ?></a></li>
-                                    </ul>
-                                    <div id="tabs-1"></div>
-                                    <div id="tabs-2"></div>
-                                    <div id="tabs-3"></div>
-                                </div>	
-                            </div>
-                            <div class="columnr width50 padding10" id="fbuilder">
-                                <div id="formheader"></div>
-                                <div id="fieldlist"></div>
-                                <div class="button" id="saveForm" style="margin-top:10px;"><?php esc_html_e('Save Form', 'contact-form-to-email'); ?></div>
-                            </div>
-                            <div class="clearer"></div>
-                        </div>        
-                    
-                        <div class="cfte-pro-banner">
-                            <div style="flex:1;min-width:280px;">
-                                <h4>⚡ <?php esc_html_e('Unlock the Full Visual Form Builder', 'contact-form-to-email'); ?></h4>
-                                <div style="font-size:13px;color:var(--cfte-text-muted);">
-                                    <?php esc_html_e('This version includes Single Line Text, Email, Textarea, and Acceptance Checkbox. Upgrade to unlock:', 'contact-form-to-email'); ?>
-                                </div>
-                                <ul>
-                                    <li><strong>Conditional Logic:</strong> Hide or show fields dynamically based on user selections.</li>
-                                    <li><strong>File Uploads, Datepickers, Multi-Page Forms</strong> &amp; Sidebar Widget support.</li>
-                                    <li><strong>Payment &amp; Booking Integration:</strong> Stripe, PayPal, Square, Authorize.net, Mollie/iDeal, RedSys &amp; more.</li>
-                                    <li><strong>All Pro Add-ons:</strong> Digital Signatures, Price Calculations, reCAPTCHA/Turnstile, MailChimp &amp; SMS.</li>
-                                </ul>
-                            </div>
-                            <div>
-                                <button type="button" class="cfte-btn cfte-btn-primary" onclick="window.open('https://form2email.dwbooster.com/download?src=activatebtn');">
-                                    🚀 <?php esc_html_e('Activate Full Form Builder', 'contact-form-to-email'); ?>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="cfte-step-nav">
                             <button type="button" class="cfte-btn cfte-btn-secondary" onclick="ahbGoToStep(1);">
-                                &larr; <?php esc_html_e('Previous: Email Settings', 'contact-form-to-email'); ?>
+                                &larr; <?php esc_html_e('Previous: Form Builder', 'contact-form-to-email'); ?>
                             </button>
                             <button type="button" class="cfte-btn cfte-btn-soft" onclick="ahbGoToStep(3);">
                                 <?php esc_html_e('Next Step: Autoreply to Customer', 'contact-form-to-email'); ?> &rarr;
@@ -958,7 +1019,7 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
 
                         <div class="cfte-step-nav">
                             <button type="button" class="cfte-btn cfte-btn-secondary" onclick="ahbGoToStep(2);">
-                                &larr; <?php esc_html_e('Previous: Form Builder', 'contact-form-to-email'); ?>
+                                &larr; <?php esc_html_e('Previous: Email Settings', 'contact-form-to-email'); ?>
                             </button>
                             <button type="button" class="cfte-btn cfte-btn-soft" onclick="ahbGoToStep(4);">
                                 <?php esc_html_e('Next Step: Texts & Validation', 'contact-form-to-email'); ?> &rarr;
@@ -1218,7 +1279,7 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
                             <div>
                                 <strong><?php esc_html_e('Note:', 'contact-form-to-email'); ?></strong>
                                 <?php esc_html_e('This section configures periodic CSV digest reports for this form. If you are looking for immediate per-submission email notifications, go to', 'contact-form-to-email'); ?>
-                                <a href="javascript:ahbGoToStep(1);" style="font-weight:700;"><?php esc_html_e('Step 1: Email Settings', 'contact-form-to-email'); ?></a>.
+                                <a href="javascript:ahbGoToStep(2);" style="font-weight:700;"><?php esc_html_e('Step 2: Email Settings', 'contact-form-to-email'); ?></a>.
                             </div>
                         </div>
 
@@ -1299,12 +1360,12 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
                 <a href="<?php echo esc_url($this->plugin_URL); ?>" target="_blank"><?php esc_html_e('Documentation & Help', 'contact-form-to-email'); ?></a>
             </div>
             <div class="cfte-header-actions">
-                <a href="<?php echo esc_url(admin_url('admin.php?page='.$this->menu_parameter)); ?>" class="cfte-btn cfte-btn-secondary">
-                    <?php esc_html_e('Return to Forms List', 'contact-form-to-email'); ?>
-                </a>
-                <input type="submit" name="savepublish" value="🚀 <?php esc_attr_e('Save & Publish', 'contact-form-to-email'); ?>" class="cfte-btn cfte-btn-soft" />
-                <input type="submit" name="savereturn" value="☑️ <?php esc_attr_e('Save & Return', 'contact-form-to-email'); ?>" class="cfte-btn cfte-btn-secondary" />
-                <input type="submit" name="savekeep" value="💾 <?php esc_attr_e('Save Changes', 'contact-form-to-email'); ?>" class="cfte-btn cfte-btn-primary" />
+                <button type="submit" name="savepublish" value="1" class="cfte-btn cfte-btn-soft">
+                    🚀 <?php esc_html_e('Save & Publish', 'contact-form-to-email'); ?>
+                </button>
+                <button type="submit" name="savekeep" value="1" class="cfte-btn cfte-btn-primary">
+                    💾 <?php esc_html_e('Save Changes', 'contact-form-to-email'); ?>
+                </button>
             </div>
         </div>
 
@@ -1396,7 +1457,7 @@ jQuery(function(){
     var $ = jQuery;
     var appWrap = document.getElementById('cfteAdminApp');
     var toggleBtn = document.getElementById('cfteToggleAllBtn');
-    var storageKey = 'cfte_active_step_<?php echo intval($this->item); ?>';
+    var storageKey = 'cfte_active_step_v2_<?php echo intval($this->item); ?>';
 
     window['ahbGoToStep'] = function(s, skipScroll){
         if (appWrap) appWrap.classList.remove('cfte-show-all');
@@ -1428,12 +1489,24 @@ jQuery(function(){
         }
     };
 
-    try {
-        var savedStep = sessionStorage.getItem(storageKey);
-        if (savedStep && $('.ahb-adintsection[data-step="'+savedStep+'"]').length) {
-            ahbGoToStep(savedStep, true);
-        }
-    } catch(e) {}
+    var urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('run_diag') === '1') {
+        ahbGoToStep(2, true);
+        setTimeout(function() {
+            var $diagBtn = $('#run-diagnostic-btn');
+            if ($diagBtn.length) {
+                $('html, body').animate({ scrollTop: $diagBtn.closest('.cfte-subbox').offset().top - 80 }, 300);
+                $diagBtn.closest('.cfte-subbox').css({ borderColor: '#4f46e5', boxShadow: '0 0 0 3px rgba(79,70,229,0.18)' });
+            }
+        }, 150);
+    } else {
+        try {
+            var savedStep = sessionStorage.getItem(storageKey);
+            if (savedStep && $('.ahb-adintsection[data-step="'+savedStep+'"]').length) {
+                ahbGoToStep(savedStep, true);
+            }
+        } catch(e) {}
+    }
 
     /* Auto-save Form Builder structure before main form submit */
     $('#cpformconf').on('submit', function() {

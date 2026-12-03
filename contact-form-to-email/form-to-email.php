@@ -3,7 +3,7 @@
 Plugin Name: Contact Form Email
 Plugin URI: https://form2email.dwbooster.com/download
 Description: Contact form that sends the data to email and also to a database list and CSV file.
-Version: 1.3.77
+Version: 1.3.78
 Author: CodePeople
 Author URI: https://form2email.dwbooster.com
 Text Domain: contact-form-to-email
@@ -16,7 +16,7 @@ if (!defined('CP_CFEMAIL_AUTH_INCLUDE')) define('CP_CFEMAIL_AUTH_INCLUDE',true);
 
 define('CP_CFEMAIL_DEFER_SCRIPTS_LOADING', (get_option('CP_CFTE_LOAD_SCRIPTS',"1") == "1"?true:false));
 
-define('CP_CFEMAIL_DEFAULT_form_structure', '[[{"name":"email","index":0,"title":"Email","ftype":"femail","userhelp":"","csslayout":"","required":true,"predefined":"","size":"medium"},{"name":"subject","index":1,"title":"Subject","required":true,"ftype":"ftext","userhelp":"","csslayout":"","predefined":"","size":"medium"},{"name":"message","index":2,"size":"large","required":true,"title":"Message","ftype":"ftextarea","userhelp":"","csslayout":"","predefined":""}],[{"title":"","description":"","formlayout":"top_aligned"}]]');
+define('CP_CFEMAIL_DEFAULT_form_structure', '[[{"name":"fullname","index":0,"title":"Name","ftype":"ftext","userhelp":"","csslayout":"","required":true,"predefined":"","size":"medium"},{"name":"email","index":1,"title":"Email","ftype":"femail","userhelp":"","csslayout":"","required":true,"predefined":"","size":"medium"},{"name":"subject","index":2,"title":"Subject","required":true,"ftype":"ftext","userhelp":"","csslayout":"","predefined":"","size":"medium"},{"name":"message","index":3,"size":"large","required":true,"title":"Message","ftype":"ftextarea","userhelp":"","csslayout":"","predefined":""}],[{"title":"","description":"","formlayout":"top_aligned"}]]');
 
 define('CP_CFEMAIL_DEFAULT_fp_subject', 'Contact from the website...');
 define('CP_CFEMAIL_DEFAULT_fp_inc_additional_info', 'false');
@@ -24,7 +24,7 @@ define('CP_CFEMAIL_DEFAULT_fp_return_page', get_site_url());
 define('CP_CFEMAIL_DEFAULT_fp_message', "The following contact message has been sent:\n\n<%INFO%>\n\n");
 
 define('CP_CFEMAIL_DEFAULT_cu_enable_copy_to_user', 'true');
-define('CP_CFEMAIL_DEFAULT_cu_user_email_field', '');
+define('CP_CFEMAIL_DEFAULT_cu_user_email_field', 'email');
 define('CP_CFEMAIL_DEFAULT_cu_subject', 'Confirmation: Message received...');
 define('CP_CFEMAIL_DEFAULT_cu_message', "Thank you for your message. We will reply you as soon as possible.\n\nThis is a copy of the data sent:\n\n<%INFO%>\n\nBest Regards.");
 define('CP_CFEMAIL_DEFAULT_email_format','text');
@@ -75,18 +75,40 @@ function cfte_plugin_init() {
 }
 add_action('init', 'cfte_plugin_init');
 
-//START: activation redirection 
-function cfte_activation_redirect( $plugin ) {
-    if(
-        $plugin == plugin_basename( __FILE__ ) &&
-        (!isset($_POST["action"]) || $_POST["action"] != 'activate-selected') &&
-        (!isset($_POST["action2"]) || $_POST["action2"] != 'activate-selected') 
-      )
-    {
-        exit( wp_redirect( admin_url( 'admin.php?page=cp_contactformtoemail' ) ) );
+//START: activation redirection
+function cfte_activation_redirect( $plugin, $network_wide = false ) {
+    if (
+        $plugin === plugin_basename( __FILE__ ) &&
+        ! $network_wide &&
+        ( ! isset( $_POST['action'] ) || $_POST['action'] !== 'activate-selected' ) &&
+        ( ! isset( $_POST['action2'] ) || $_POST['action2'] !== 'activate-selected' ) &&
+        ! isset( $_GET['activate-multi'] )
+    ) {
+        set_transient( 'cfte_do_activation_redirect', 1, 30 );
     }
 }
-//add_action( 'activated_plugin', 'cfte_activation_redirect' );
+add_action( 'activated_plugin', 'cfte_activation_redirect', 10, 2 );
+
+function cfte_maybe_activation_redirect() {
+    if ( ! get_transient( 'cfte_do_activation_redirect' ) ) {
+        return;
+    }
+    delete_transient( 'cfte_do_activation_redirect' );
+
+    if (
+        wp_doing_ajax() ||
+        ( defined( 'WP_CLI' ) && WP_CLI ) ||
+        is_network_admin() ||
+        isset( $_GET['activate-multi'] ) ||
+        ! current_user_can( 'edit_pages' )
+    ) {
+        return;
+    }
+
+    wp_safe_redirect( admin_url( 'admin.php?page=cp_contactformtoemail' ) );
+    exit;
+}
+add_action( 'admin_init', 'cfte_maybe_activation_redirect' );
 //END: activation redirection
 
 if ( is_admin() ) {    
@@ -100,6 +122,9 @@ if ( is_admin() ) {
     add_action( 'wp_ajax_cfte_toggle_ai_reply', array( $cp_cfte_plugin, 'handle_toggle_ai_reply_ajax' ) );
     add_action('wp_ajax_cfte_generate_ai_reply', array($cp_cfte_plugin, 'handle_generate_ai_reply_ajax') );
     add_action('wp_ajax_cfte_send_reply', array($cp_cfte_plugin, 'handle_send_reply_ajax') );
+    add_action('wp_ajax_cfte_get_nonce', array($cp_cfte_plugin, 'handle_get_nonce_ajax') );
+    add_action('wp_ajax_nopriv_cfte_get_nonce', array($cp_cfte_plugin, 'handle_get_nonce_ajax') );
+    add_action('wp_ajax_cfte_dismiss_quickstart', array($cp_cfte_plugin, 'handle_dismiss_quickstart_ajax') );
 } else {    
     add_shortcode( $cp_cfte_plugin->shorttag, array($cp_cfte_plugin, 'filter_content') );    
 }  
