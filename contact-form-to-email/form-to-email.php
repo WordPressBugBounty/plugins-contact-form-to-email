@@ -3,7 +3,7 @@
 Plugin Name: Contact Form Email
 Plugin URI: https://form2email.dwbooster.com/download
 Description: Contact form that sends the data to email and also to a database list and CSV file.
-Version: 1.3.78
+Version: 1.3.79
 Author: CodePeople
 Author URI: https://form2email.dwbooster.com
 Text Domain: contact-form-to-email
@@ -13,6 +13,7 @@ License: GPLv2
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 if (!defined('CP_CFEMAIL_AUTH_INCLUDE')) define('CP_CFEMAIL_AUTH_INCLUDE',true);
+if (!defined('CP_CFEMAIL_VERSION')) define('CP_CFEMAIL_VERSION', '1.3.79');
 
 define('CP_CFEMAIL_DEFER_SCRIPTS_LOADING', (get_option('CP_CFTE_LOAD_SCRIPTS',"1") == "1"?true:false));
 
@@ -60,10 +61,13 @@ define('CP_CFEMAIL_DEFAULT_cv_text_enter_valid_captcha', 'Please enter a valid c
 
 include_once dirname( __FILE__ ) . '/classes/cp-base-class.inc.php';
 include_once dirname( __FILE__ ) . '/cp-main-class.inc.php';
+include_once dirname( __FILE__ ) . '/classes/cp-privacy.inc.php';
 
 $cp_cfte_plugin = new CP_ContactFormToEmail;
+$cp_cfte_privacy = new CP_ContactFormToEmail_Privacy( $cp_cfte_plugin );
 
-register_activation_hook(__FILE__, array($cp_cfte_plugin,'install') ); 
+register_activation_hook(__FILE__, array($cp_cfte_plugin,'install') );
+register_deactivation_hook(__FILE__, array('CP_ContactFormToEmail_Privacy', 'unschedule_retention_cron') );
 add_action( 'media_buttons', array($cp_cfte_plugin, 'insert_button'), 11);
 add_action( 'init', array($cp_cfte_plugin, 'data_management'));
 
@@ -116,6 +120,7 @@ if ( is_admin() ) {
     add_filter("plugin_action_links_".plugin_basename(__FILE__), array($cp_cfte_plugin,'plugin_page_links'));   
     add_action('admin_menu', array($cp_cfte_plugin,'admin_menu') );
     add_action('enqueue_block_editor_assets', array($cp_cfte_plugin,'gutenberg_block') );
+    add_action('enqueue_block_assets', array($cp_cfte_plugin,'gutenberg_block_editor_styles') );
     add_action('wp_loaded', array($cp_cfte_plugin, 'data_management_loaded') );
     add_action('wp_ajax_run_email_diagnostic',  array($cp_cfte_plugin, 'handle_email_diagnostic_ajax') );
 

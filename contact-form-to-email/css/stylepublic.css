@@ -607,3 +607,54 @@ div.cpefb_error::after {
 #fbuilder .hide {
     display: none;
 }
+
+/* AJAX Submission Error Banner */
+.cpp_form .cfte_submit_error,
+.cfte_submit_error {
+    margin: 10px 0;
+    padding: 10px 14px;
+    border: 1px solid #dc3232;
+    background: #fef2f2;
+    color: #991b1b;
+    border-radius: 4px;
+}
+
+/* Captcha Error Popup Positioning */
+#fbuilder .cfte-captcha-input-wrap .cfte-captcha-error {
+    position: absolute;
+    left: 0;
+    top: 25px;
+}
+
+/* Administrator Options Box (Add/Edit Message in WP Admin) */
+.cfte-admin-options-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #4f46e5;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 22px;
+}
+
+.cfte-admin-options-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #4f46e5;
+    margin-bottom: 6px;
+}
+
+.cfte-admin-options-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+}
+
+.cfte-admin-options-label input[type="checkbox"] {
+    margin: 0;
+}

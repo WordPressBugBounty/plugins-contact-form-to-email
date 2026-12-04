@@ -64,9 +64,25 @@ for ($i = 0; $i < $letter_count; $i++) {
 }
 $_SESSION['rand_code'.sanitize_key($_GET["ps"])] = str_replace(" ", "", $str);
 
-$uidt = uniqid();
-set_transient( "cpeople-captcha-".$uidt , str_replace(" ", "", $str) , 1800 );
-setCookie('rand_code'.sanitize_key($_GET["ps"]), $uidt, time()+36000,"/");
+$uidt = function_exists('wp_generate_password')
+    ? strtolower( wp_generate_password( 16, false, false ) )
+    : uniqid();
+$cookie_name = 'rand_code' . sanitize_key($_GET["ps"]);
+$cookie_ttl  = 1800; // Match the 30-minute transient lifetime
+set_transient( "cpeople-captcha-" . $uidt, str_replace(" ", "", $str), $cookie_ttl );
+
+$is_secure = function_exists('is_ssl') ? is_ssl() : false;
+if ( defined('PHP_VERSION_ID') && PHP_VERSION_ID >= 70300 ) {
+    setcookie( $cookie_name, $uidt, array(
+        'expires'  => time() + $cookie_ttl,
+        'path'     => '/',
+        'secure'   => $is_secure,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ) );
+} else {
+    setcookie( $cookie_name, $uidt, time() + $cookie_ttl, '/; samesite=Lax', '', $is_secure, true );
+}
 
 if (!function_exists('imagecreatetruecolor'))
 {

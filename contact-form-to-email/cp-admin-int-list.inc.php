@@ -140,12 +140,43 @@ else if (isset($_POST["cp_cfte_rep_enable"]))
     $cfte_active_tab = 'tools';
     $message = __("Report settings updated", "contact-form-to-email");
 }
+else if (isset($_POST["cp_cfte_privacy_action"]))
+{
+    $cfte_active_tab = 'tools';
+    if ( ! current_user_can( 'manage_options' ) ) {
+        $error_message = __( 'You do not have sufficient permissions to modify Privacy & GDPR settings.', 'contact-form-to-email' );
+    } else {
+        $privacy_nonce = isset($_POST['cfte_privacy_nonce']) ? sanitize_text_field(wp_unslash($_POST['cfte_privacy_nonce'])) : '';
+        if ( ! wp_verify_nonce( $privacy_nonce, 'cfte_update_privacy_settings' ) ) {
+            echo 'Error: Form cannot be authenticated (nonce failed). Please contact our <a href="https://form2email.dwbooster.com/contact-us">support service</a> for verification and solution. Thank you.';
+            return;
+        }
+        $privacy_action = sanitize_key( wp_unslash( $_POST['cp_cfte_privacy_action'] ) );
+        if ( $privacy_action === 'save' && class_exists( 'CP_ContactFormToEmail_Privacy' ) ) {
+            CP_ContactFormToEmail_Privacy::save_settings( $_POST );
+            $message = __( 'Privacy & GDPR settings updated.', 'contact-form-to-email' );
+        } elseif ( $privacy_action === 'cleanup_now' && class_exists( 'CP_ContactFormToEmail_Privacy' ) ) {
+            $deleted_now = CP_ContactFormToEmail_Privacy::purge_expired_messages( $wpdb->prefix . $this->table_messages );
+            $message = sprintf(
+                /* translators: %d: number of expired submissions deleted */
+                _n(
+                    'Retention cleanup completed: %d expired submission deleted.',
+                    'Retention cleanup completed: %d expired submissions deleted.',
+                    $deleted_now,
+                    'contact-form-to-email'
+                ),
+                $deleted_now
+            );
+        }
+    }
+}
 
 if (isset($_GET["confirm"]))
     $message = __('Settings updated', 'contact-form-to-email');
 
 $nonce           = wp_create_nonce( 'cfte_update_actions_plist' );
 $quickstart_nonce = wp_create_nonce( 'cfte_quickstart_nonce' );
+$privacy_nonce    = wp_create_nonce( 'cfte_update_privacy_settings' );
 $myrows          = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items );
 $first_form_id   = ! empty( $myrows ) ? intval( $myrows[0]->id ) : 1;
 
@@ -178,673 +209,6 @@ $completed_steps = ( $step_customized ? 1 : 0 ) + ( $step_published ? 1 : 0 ) + 
 $progress_pct    = intval( round( ( $completed_steps / 3 ) * 100 ) );
 ?>
 
-<style type="text/css">
-    :root {
-        --cfte-primary: #4f46e5;
-        --cfte-primary-hover: #4338ca;
-        --cfte-primary-light: #eef2ff;
-        --cfte-success: #10b981;
-        --cfte-success-bg: #ecfdf5;
-        --cfte-warning: #f59e0b;
-        --cfte-warning-bg: #fffbeb;
-        --cfte-danger: #ef4444;
-        --cfte-danger-bg: #fef2f2;
-        --cfte-surface: #ffffff;
-        --cfte-bg: #f8fafc;
-        --cfte-border: #e2e8f0;
-        --cfte-text: #0f172a;
-        --cfte-text-muted: #64748b;
-        --cfte-radius: 12px;
-        --cfte-radius-sm: 8px;
-        --cfte-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
-    }
-
-    .cfte-admin-wrap {
-        max-width: 1320px;
-        margin: 20px auto 40px;
-        padding-right: 20px;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
-        color: var(--cfte-text);
-        box-sizing: border-box;
-    }
-    .cfte-admin-wrap *, .cfte-admin-wrap *::before, .cfte-admin-wrap *::after {
-        box-sizing: border-box;
-    }
-
-    /* Toast Notification */
-    .cfte-toast {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        background: var(--cfte-success-bg);
-        border: 1px solid #a7f3d0;
-        color: #065f46;
-        padding: 14px 20px;
-        border-radius: var(--cfte-radius-sm);
-        margin-bottom: 20px;
-        font-weight: 500;
-        box-shadow: var(--cfte-shadow);
-        animation: cfteSlideDown 0.25s ease-out;
-    }
-    .cfte-toast-error {
-        background: var(--cfte-danger-bg);
-        border-color: #fecaca;
-        color: #991b1b;
-    }
-    @keyframes cfteSlideDown {
-        from { opacity: 0; transform: translateY(-8px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Top Header Card */
-    .cfte-header {
-        background: var(--cfte-surface);
-        border: 1px solid var(--cfte-border);
-        border-radius: var(--cfte-radius);
-        padding: 20px 26px;
-        margin-bottom: 18px;
-        box-shadow: var(--cfte-shadow);
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-    }
-    .cfte-title-group h1 {
-        margin: 0;
-        font-size: 22px;
-        font-weight: 700;
-        color: var(--cfte-text);
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 0;
-        line-height: 1.3;
-    }
-    .cfte-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: var(--cfte-primary-light);
-        color: var(--cfte-primary);
-        font-size: 12px;
-        font-weight: 600;
-        padding: 4px 10px;
-        border-radius: 999px;
-        border: 1px solid #c7d2fe;
-    }
-    .cfte-subtitle {
-        margin: 4px 0 0;
-        font-size: 13.5px;
-        color: var(--cfte-text-muted);
-    }
-    .cfte-header-actions {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    /* Native Sub-Navigation Bar */
-    .cfte-nav-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        background: var(--cfte-surface);
-        border: 1px solid var(--cfte-border);
-        border-radius: var(--cfte-radius);
-        padding: 8px;
-        margin-bottom: 22px;
-        box-shadow: var(--cfte-shadow);
-        flex-wrap: wrap;
-    }
-    .cfte-nav-links {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
-    }
-    .cfte-nav-tab {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        padding: 9px 15px;
-        border-radius: var(--cfte-radius-sm);
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--cfte-text-muted);
-        text-decoration: none;
-        transition: all 0.15s ease;
-    }
-    .cfte-nav-tab:hover {
-        background: var(--cfte-bg);
-        color: var(--cfte-text);
-    }
-    .cfte-nav-tab.is-active {
-        background: var(--cfte-primary);
-        color: #ffffff;
-        box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
-    }
-    .cfte-count-pill {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 20px;
-        height: 20px;
-        padding: 0 6px;
-        border-radius: 999px;
-        font-size: 11px;
-        font-weight: 700;
-        background: #e2e8f0;
-        color: var(--cfte-text);
-    }
-    .cfte-nav-tab.is-active .cfte-count-pill {
-        background: rgba(255, 255, 255, 0.25);
-        color: #ffffff;
-    }
-
-    /* 3-Step Quickstart Checklist */
-    .cfte-quickstart {
-        background: linear-gradient(135deg, #ffffff 0%, #f8faff 100%);
-        border: 1px solid #c7d2fe;
-        border-radius: var(--cfte-radius);
-        padding: 20px 24px;
-        margin-bottom: 24px;
-        box-shadow: var(--cfte-shadow);
-    }
-    .cfte-qs-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 14px;
-    }
-    .cfte-qs-title {
-        margin: 0;
-        font-size: 16px;
-        font-weight: 700;
-        color: var(--cfte-text);
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-    .cfte-qs-progress-wrap {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-    .cfte-qs-bar {
-        width: 120px;
-        height: 8px;
-        background: #e2e8f0;
-        border-radius: 999px;
-        overflow: hidden;
-    }
-    .cfte-qs-bar-fill {
-        height: 100%;
-        background: var(--cfte-success);
-        border-radius: 999px;
-        transition: width 0.3s ease;
-    }
-    .cfte-qs-steps {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-        gap: 14px;
-    }
-    .cfte-qs-step {
-        background: #ffffff;
-        border: 1px solid var(--cfte-border);
-        border-radius: var(--cfte-radius-sm);
-        padding: 14px 16px;
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-    }
-    .cfte-qs-step.is-done {
-        border-color: #a7f3d0;
-        background: #f0fdf4;
-    }
-    .cfte-qs-step-info {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-    }
-    .cfte-qs-check {
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 12px;
-        font-weight: 700;
-        flex-shrink: 0;
-        margin-top: 1px;
-        background: var(--cfte-primary-light);
-        color: var(--cfte-primary);
-        border: 1px solid #c7d2fe;
-    }
-    .cfte-qs-step.is-done .cfte-qs-check {
-        background: var(--cfte-success);
-        color: #ffffff;
-        border-color: var(--cfte-success);
-    }
-    .cfte-qs-step strong {
-        display: block;
-        font-size: 13.5px;
-        color: var(--cfte-text);
-        margin-bottom: 2px;
-    }
-    .cfte-qs-step.is-done strong {
-        text-decoration: line-through;
-        color: #065f46;
-    }
-    .cfte-qs-step p {
-        margin: 0;
-        font-size: 12px;
-        color: var(--cfte-text-muted);
-        line-height: 1.4;
-    }
-
-    /* Buttons */
-    .cfte-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        padding: 8px 14px;
-        border-radius: var(--cfte-radius-sm);
-        font-size: 12.5px;
-        font-weight: 600;
-        cursor: pointer;
-        text-decoration: none;
-        transition: all 0.15s ease;
-        border: 1px solid transparent;
-        line-height: 1.2;
-        white-space: nowrap;
-    }
-    .cfte-btn-secondary {
-        background: #ffffff;
-        border-color: var(--cfte-border);
-        color: var(--cfte-text);
-    }
-    .cfte-btn-secondary:hover {
-        background: var(--cfte-bg);
-        border-color: #cbd5e1;
-        color: var(--cfte-primary);
-    }
-    .cfte-btn-primary {
-        background: var(--cfte-primary);
-        color: #ffffff;
-        box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
-    }
-    .cfte-btn-primary:hover {
-        background: var(--cfte-primary-hover);
-        color: #ffffff;
-        transform: translateY(-1px);
-    }
-    .cfte-btn-soft {
-        background: var(--cfte-primary-light);
-        color: var(--cfte-primary);
-        border-color: #c7d2fe;
-    }
-    .cfte-btn-soft:hover {
-        background: var(--cfte-primary);
-        color: #ffffff;
-        border-color: var(--cfte-primary);
-    }
-
-    /* Cards */
-    .cfte-card,
-    .cfte-admin-wrap .postbox {
-        background: var(--cfte-surface);
-        border: 1px solid var(--cfte-border);
-        border-radius: var(--cfte-radius);
-        box-shadow: var(--cfte-shadow);
-        margin-bottom: 24px;
-        overflow: visible;
-    }
-    .cfte-card-header,
-    .cfte-admin-wrap .postbox > .hndle {
-        padding: 16px 24px;
-        border-bottom: 1px solid var(--cfte-border);
-        background: #fcfcfd;
-        margin: 0;
-        font-size: 16px;
-        font-weight: 700;
-        color: var(--cfte-text);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        cursor: default;
-        border-radius: var(--cfte-radius) var(--cfte-radius) 0 0;
-    }
-    .cfte-card-desc {
-        margin: 3px 0 0;
-        font-size: 13px;
-        color: var(--cfte-text-muted);
-        font-weight: 400;
-    }
-    .cfte-card-body,
-    .cfte-admin-wrap .postbox > .inside {
-        padding: 24px;
-        margin: 0;
-    }
-
-    /* Form Controls */
-    .cfte-admin-wrap input[type="text"],
-    .cfte-admin-wrap input[type="email"],
-    .cfte-admin-wrap input[type="number"],
-    .cfte-admin-wrap select,
-    .cfte-admin-wrap textarea {
-        width: 100%;
-        max-width: 100%;
-        padding: 8px 12px;
-        font-size: 13.5px;
-        line-height: 1.4;
-        color: var(--cfte-text);
-        background-color: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: var(--cfte-radius-sm);
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-        box-shadow: none;
-        min-height: 38px;
-    }
-    .cfte-admin-wrap input[type="text"]:focus,
-    .cfte-admin-wrap input[type="email"]:focus,
-    .cfte-admin-wrap input[type="number"]:focus,
-    .cfte-admin-wrap select:focus,
-    .cfte-admin-wrap textarea:focus {
-        border-color: var(--cfte-primary);
-        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
-        outline: none;
-    }
-
-    /* Table */
-    .cfte-table-wrap {
-        overflow: visible;
-    }
-    .cfte-table {
-        width: 100%;
-        border-collapse: collapse;
-        text-align: left;
-    }
-    .cfte-table th {
-        background: var(--cfte-bg);
-        color: var(--cfte-text-muted);
-        font-size: 11.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        padding: 13px 16px;
-        border-bottom: 1px solid var(--cfte-border);
-    }
-    .cfte-table td {
-        padding: 14px 16px;
-        border-bottom: 1px solid #f1f5f9;
-        vertical-align: middle;
-        font-size: 13.5px;
-    }
-    .cfte-table tr:last-child td {
-        border-bottom: none;
-    }
-    .cfte-table tbody tr:hover td {
-        background: #fafbff;
-    }
-    .cfte-id-pill {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 32px;
-        height: 28px;
-        padding: 0 8px;
-        background: var(--cfte-bg);
-        border: 1px solid var(--cfte-border);
-        border-radius: 6px;
-        font-weight: 700;
-        font-size: 12.5px;
-        color: var(--cfte-text-muted);
-    }
-    .cfte-form-name-link {
-        font-weight: 600;
-        font-size: 14px;
-        color: var(--cfte-text);
-        text-decoration: none;
-    }
-    .cfte-form-name-link:hover {
-        color: var(--cfte-primary);
-    }
-    .cfte-rename-inline {
-        display: none;
-        align-items: center;
-        gap: 6px;
-        margin-top: 4px;
-    }
-    .cfte-rename-inline.is-open {
-        display: flex;
-    }
-
-    /* Shortcode Pill */
-    .cfte-shortcode-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: var(--cfte-bg);
-        border: 1px dashed #cbd5e1;
-        border-radius: var(--cfte-radius-sm);
-        padding: 5px 10px;
-        font-family: monospace;
-        font-size: 12px;
-        white-space: nowrap;
-    }
-    .cfte-mini-btn {
-        background: #ffffff;
-        border: 1px solid var(--cfte-border);
-        border-radius: 6px;
-        padding: 3px 8px;
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--cfte-primary);
-        cursor: pointer;
-        text-decoration: none;
-        transition: all 0.15s ease;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-    }
-    .cfte-mini-btn:hover {
-        background: var(--cfte-primary);
-        color: #ffffff;
-        border-color: var(--cfte-primary);
-    }
-
-    .cfte-actions-wrap {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-    }
-
-    /* Overflow Dropdown Menu */
-    .cfte-dropdown {
-        position: relative;
-        display: inline-block;
-    }
-    .cfte-dropdown-trigger {
-        width: 34px;
-        height: 34px;
-        padding: 0;
-        border-radius: var(--cfte-radius-sm);
-        background: #ffffff;
-        border: 1px solid var(--cfte-border);
-        color: var(--cfte-text-muted);
-        font-size: 16px;
-        font-weight: 700;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.15s ease;
-    }
-    .cfte-dropdown-trigger:hover {
-        background: var(--cfte-bg);
-        color: var(--cfte-text);
-        border-color: #cbd5e1;
-    }
-    .cfte-dropdown-menu {
-        display: none;
-        position: absolute;
-        right: 0;
-        top: calc(100% + 6px);
-        min-width: 170px;
-        background: #ffffff;
-        border: 1px solid var(--cfte-border);
-        border-radius: var(--cfte-radius-sm);
-        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14);
-        padding: 6px;
-        z-index: 100;
-    }
-    .cfte-dropdown.is-open .cfte-dropdown-menu {
-        display: block;
-    }
-    .cfte-dropdown-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        padding: 8px 10px;
-        border: none;
-        background: transparent;
-        border-radius: 6px;
-        font-size: 12.5px;
-        font-weight: 500;
-        color: var(--cfte-text);
-        text-align: left;
-        cursor: pointer;
-        text-decoration: none;
-    }
-    .cfte-dropdown-item:hover {
-        background: var(--cfte-bg);
-        color: var(--cfte-primary);
-    }
-    .cfte-dropdown-item.is-danger {
-        color: #dc2626;
-    }
-    .cfte-dropdown-item.is-danger:hover {
-        background: var(--cfte-danger-bg);
-        color: #b91c1c;
-    }
-    .cfte-dropdown-sep {
-        height: 1px;
-        background: #f1f5f9;
-        margin: 4px 0;
-    }
-
-    /* Grids & Fields */
-    .cfte-grid-2 {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-        gap: 24px;
-    }
-    .cfte-grid-3 {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 20px;
-    }
-    .cfte-field {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        margin-bottom: 16px;
-    }
-    .cfte-field:last-child {
-        margin-bottom: 0;
-    }
-    .cfte-field label {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--cfte-text);
-    }
-    .cfte-help {
-        font-size: 12px;
-        color: var(--cfte-text-muted);
-        line-height: 1.45;
-    }
-    .cfte-inline-row {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    /* Add-ons Showcase Grid */
-    .cfte-addon-cat-title {
-        font-size: 12px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--cfte-primary);
-        margin: 22px 0 12px;
-        padding-bottom: 8px;
-        border-bottom: 1px solid var(--cfte-border);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-    .cfte-addon-cat-title:first-of-type {
-        margin-top: 0;
-    }
-    .cfte-addons-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 12px;
-    }
-    .cfte-addon-item {
-        border: 1px solid var(--cfte-border);
-        border-radius: var(--cfte-radius-sm);
-        padding: 12px 14px;
-        background: var(--cfte-bg);
-        transition: all 0.15s ease;
-        cursor: pointer;
-        position: relative;
-    }
-    .cfte-addon-item:hover {
-        border-color: #a5b4fc;
-        background: var(--cfte-primary-light);
-        transform: translateY(-1px);
-    }
-    .cfte-addon-item label {
-        font-weight: 600;
-        font-size: 13px;
-        color: var(--cfte-text);
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 4px;
-        cursor: pointer;
-    }
-    .cfte-addon-desc {
-        margin: 0 0 0 24px;
-        font-size: 12px;
-        color: var(--cfte-text-muted);
-        line-height: 1.4;
-    }
-    .cfte-pro-pill {
-        margin-left: auto;
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        background: #e0e7ff;
-        color: var(--cfte-primary);
-        padding: 2px 6px;
-        border-radius: 4px;
-    }
-</style>
 
 <script type="text/javascript">
 function cp_addItem()
@@ -1155,7 +519,7 @@ function cfteDismissQuickstart() {
         <?php endif; ?>
 
         <!-- Form List / Items List -->
-        <div id="metabox_form_list" class="cfte-card">
+        <div id="metabox_form_list" class="cfte-card cfte-card--overflow-visible">
             <div class="cfte-card-header">
                 <div>
                     <h3 style="margin:0;font-size:16px;font-weight:700;">🗂️ <?php esc_html_e('Your Contact Forms', 'contact-form-to-email'); ?></h3>
@@ -1255,6 +619,176 @@ function cfteDismissQuickstart() {
         </div>
 
     <?php elseif ( $cfte_active_tab === 'tools' ) : ?>
+
+        <?php
+        $privacy_settings   = class_exists( 'CP_ContactFormToEmail_Privacy' )
+            ? CP_ContactFormToEmail_Privacy::get_settings()
+            : array( 'retention_days' => 0, 'eraser_mode' => 'delete', 'anonymize_ip' => false, 'store_referrer' => true, 'disable_db_storage' => false );
+        $ret_days           = intval( $privacy_settings['retention_days'] );
+        $ret_presets        = array( 0, 30, 90, 180, 365 );
+        $ret_selected_key   = in_array( $ret_days, $ret_presets, true ) ? (string) $ret_days : 'custom';
+        $ret_custom_val     = ( $ret_selected_key === 'custom' ) ? $ret_days : 60;
+        $next_cron_ts       = class_exists( 'CP_ContactFormToEmail_Privacy' ) ? wp_next_scheduled( CP_ContactFormToEmail_Privacy::CRON_HOOK ) : false;
+        $last_cleanup_time  = get_option( 'cfte_privacy_last_cleanup', '' );
+        $last_cleanup_count = intval( get_option( 'cfte_privacy_last_cleanup_count', 0 ) );
+        $can_manage_privacy = current_user_can( 'manage_options' );
+        ?>
+
+        <!-- Privacy & GDPR Compliance Card -->
+        <div id="metabox_privacy_gdpr" class="cfte-card">
+            <div class="cfte-card-header">
+                <div>
+                    <h3 style="margin:0;font-size:16px;font-weight:700;">🛡️ <?php esc_html_e('Privacy & GDPR Compliance', 'contact-form-to-email'); ?></h3>
+                    <p class="cfte-card-desc"><?php esc_html_e('Configure automatic data retention, IP anonymization, referrer minimization, and WordPress Personal Data Eraser behavior.', 'contact-form-to-email'); ?></p>
+                </div>
+                <?php if ( $can_manage_privacy ) : ?>
+                <div class="cfte-inline-row">
+                    <a href="<?php echo esc_url( admin_url( 'options-privacy.php?tab=policyguide' ) ); ?>" class="cfte-btn cfte-btn-secondary">
+                        📄 <?php esc_html_e('Policy Guide', 'contact-form-to-email'); ?>
+                    </a>
+                    <a href="<?php echo esc_url( admin_url( 'export-personal-data.php' ) ); ?>" class="cfte-btn cfte-btn-secondary">
+                        ⬇️ <?php esc_html_e('Export Data', 'contact-form-to-email'); ?>
+                    </a>
+                    <a href="<?php echo esc_url( admin_url( 'erase-personal-data.php' ) ); ?>" class="cfte-btn cfte-btn-secondary">
+                        🧹 <?php esc_html_e('Erase Data', 'contact-form-to-email'); ?>
+                    </a>
+                </div>
+                <?php endif; ?>
+            </div>
+            <div class="cfte-card-body">
+                <?php if ( ! $can_manage_privacy ) : ?>
+                    <div class="cfte-alert cfte-alert-info" style="margin:0;">
+                        <span>ℹ️</span>
+                        <div><?php esc_html_e('Only site administrators (manage_options capability) can modify Privacy & GDPR settings.', 'contact-form-to-email'); ?></div>
+                    </div>
+                <?php else : ?>
+                <form name="cfte_privacy_settings_form" action="" method="post">
+                    <input type="hidden" name="cfte_privacy_nonce" value="<?php echo esc_attr( $privacy_nonce ); ?>" />
+                    <input type="hidden" name="cp_cfte_privacy_action" id="cp_cfte_privacy_action" value="save" />
+
+                    <div class="cfte-grid-2">
+                        <div class="cfte-field">
+                            <label for="cfte_privacy_retention_preset"><?php esc_html_e('Automatic submission retention period:', 'contact-form-to-email'); ?></label>
+                            <select id="cfte_privacy_retention_preset" name="cfte_privacy_retention_preset" onchange="cfteToggleCustomRetention(this.value);">
+                                <option value="0" <?php selected( $ret_selected_key, '0' ); ?>><?php esc_html_e('Keep forever (default — manual deletion only)', 'contact-form-to-email'); ?></option>
+                                <option value="30" <?php selected( $ret_selected_key, '30' ); ?>><?php esc_html_e('Delete automatically after 30 days', 'contact-form-to-email'); ?></option>
+                                <option value="90" <?php selected( $ret_selected_key, '90' ); ?>><?php esc_html_e('Delete automatically after 90 days', 'contact-form-to-email'); ?></option>
+                                <option value="180" <?php selected( $ret_selected_key, '180' ); ?>><?php esc_html_e('Delete automatically after 180 days (6 months)', 'contact-form-to-email'); ?></option>
+                                <option value="365" <?php selected( $ret_selected_key, '365' ); ?>><?php esc_html_e('Delete automatically after 365 days (1 year)', 'contact-form-to-email'); ?></option>
+                                <option value="custom" <?php selected( $ret_selected_key, 'custom' ); ?>><?php esc_html_e('Custom number of days...', 'contact-form-to-email'); ?></option>
+                            </select>
+                            <div id="cfte_retention_custom_wrap" style="margin-top:8px;<?php echo ( $ret_selected_key === 'custom' ) ? '' : 'display:none;'; ?>">
+                                <label for="cfte_privacy_retention_custom" style="font-size:12px;"><?php esc_html_e('Custom retention (days, 1–3650):', 'contact-form-to-email'); ?></label>
+                                <input type="number" id="cfte_privacy_retention_custom" name="cfte_privacy_retention_custom" min="1" max="3650" value="<?php echo intval( $ret_custom_val ); ?>" />
+                            </div>
+                            <span class="cfte-help"><?php esc_html_e('Runs automatically once per day via WP-Cron to delete older entries from the messages database.', 'contact-form-to-email'); ?></span>
+                        </div>
+
+                        <div class="cfte-field">
+                            <label for="cfte_privacy_eraser_mode"><?php esc_html_e('WordPress Personal Data Eraser behavior:', 'contact-form-to-email'); ?></label>
+                            <select id="cfte_privacy_eraser_mode" name="cfte_privacy_eraser_mode">
+                                <option value="delete" <?php selected( $privacy_settings['eraser_mode'], 'delete' ); ?>><?php esc_html_e('Delete matching submissions permanently (Recommended)', 'contact-form-to-email'); ?></option>
+                                <option value="anonymize" <?php selected( $privacy_settings['eraser_mode'], 'anonymize' ); ?>><?php esc_html_e('Anonymize personal data (preserve submission counts for Reports)', 'contact-form-to-email'); ?></option>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e('Controls what happens when you process a request under WordPress Tools → Erase Personal Data.', 'contact-form-to-email'); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="cfte-grid-2" style="margin-top:16px;">
+                        <div class="cfte-field">
+                            <label for="cfte_privacy_anonymize_ip"><?php esc_html_e('IP address anonymization:', 'contact-form-to-email'); ?></label>
+                            <select id="cfte_privacy_anonymize_ip" name="cfte_privacy_anonymize_ip">
+                                <option value="0" <?php selected( $privacy_settings['anonymize_ip'], false ); ?>><?php esc_html_e('Store full IP address (when IP logging is enabled on a form)', 'contact-form-to-email'); ?></option>
+                                <option value="1" <?php selected( $privacy_settings['anonymize_ip'], true ); ?>><?php esc_html_e('Anonymize IP addresses before saving (GDPR recommended)', 'contact-form-to-email'); ?></option>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e('Uses WordPress core wp_privacy_anonymize_ip() (masks the last IPv4 octet / IPv6 suffix) whenever a form has "Include additional information (IP)" enabled.', 'contact-form-to-email'); ?></span>
+                        </div>
+
+                        <div class="cfte-field">
+                            <label for="cfte_privacy_store_referrer"><?php esc_html_e('Referrer page URL storage:', 'contact-form-to-email'); ?></label>
+                            <select id="cfte_privacy_store_referrer" name="cfte_privacy_store_referrer">
+                                <option value="1" <?php selected( $privacy_settings['store_referrer'], true ); ?>><?php esc_html_e('Record submitting page URL (default)', 'contact-form-to-email'); ?></option>
+                                <option value="0" <?php selected( $privacy_settings['store_referrer'], false ); ?>><?php esc_html_e('Do not store referrer URL (stricter data minimization)', 'contact-form-to-email'); ?></option>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e('Controls whether the URL of the page containing the form is saved alongside each submission.', 'contact-form-to-email'); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="cfte-field" style="margin-top:16px;">
+                        <label for="cfte_privacy_disable_db_storage"><?php esc_html_e('Database storage mode (Email-Only / Zero-Storage):', 'contact-form-to-email'); ?></label>
+                        <select id="cfte_privacy_disable_db_storage" name="cfte_privacy_disable_db_storage" onchange="cfteToggleZeroStorageNote(this.value);">
+                            <option value="0" <?php selected( $privacy_settings['disable_db_storage'], false ); ?>><?php esc_html_e('Store submissions in database & send emails (default)', 'contact-form-to-email'); ?></option>
+                            <option value="1" <?php selected( $privacy_settings['disable_db_storage'], true ); ?>><?php esc_html_e('Email-only / Zero-storage mode — do not save new submissions in the database', 'contact-form-to-email'); ?></option>
+                        </select>
+                        <span class="cfte-help"><?php esc_html_e('In Email-Only mode, submissions are delivered straight to email without writing personal data to the website database.', 'contact-form-to-email'); ?></span>
+                        <div id="cfte_zero_storage_notice" class="cfte-alert cfte-alert-warning" style="margin:10px 0 0;<?php echo $privacy_settings['disable_db_storage'] ? '' : 'display:none;'; ?>">
+                            <span>⚠️</span>
+                            <div>
+                                <strong><?php esc_html_e('Zero-Storage Mode Notice:', 'contact-form-to-email'); ?></strong>
+                                <?php esc_html_e('New form submissions will not appear in Messages, Reports, or CSV exports while this option is enabled. Make sure administrator email notifications are active and tested before enabling.', 'contact-form-to-email'); ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <?php if ( $ret_days > 0 || $last_cleanup_time !== '' ) : ?>
+                    <div class="cfte-subbox" style="margin-top:16px;padding:12px 16px;">
+                        <div class="cfte-inline-row" style="justify-content:space-between;">
+                            <div style="font-size:12.5px;color:var(--cfte-text-muted);line-height:1.5;">
+                                <?php if ( $ret_days > 0 && $next_cron_ts ) : ?>
+                                    <strong><?php esc_html_e('Scheduled cleanup:', 'contact-form-to-email'); ?></strong>
+                                    <?php echo esc_html( get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $next_cron_ts ), 'Y-m-d H:i' ) ); ?>
+                                <?php elseif ( $ret_days > 0 ) : ?>
+                                    <strong><?php esc_html_e('Scheduled cleanup:', 'contact-form-to-email'); ?></strong>
+                                    <?php esc_html_e('Will be scheduled automatically on next page load.', 'contact-form-to-email'); ?>
+                                <?php endif; ?>
+                                <?php if ( $last_cleanup_time !== '' ) : ?>
+                                    <?php if ( $ret_days > 0 ) echo ' &bull; '; ?>
+                                    <strong><?php esc_html_e('Last run:', 'contact-form-to-email'); ?></strong>
+                                    <?php echo esc_html( $last_cleanup_time ); ?>
+                                    (<?php echo sprintf( esc_html( _n( '%d deleted', '%d deleted', $last_cleanup_count, 'contact-form-to-email' ) ), intval( $last_cleanup_count ) ); ?>)
+                                <?php endif; ?>
+                            </div>
+                            <?php if ( $ret_days > 0 ) : ?>
+                            <button type="button" class="cfte-btn cfte-btn-secondary" onclick="cfteRunPrivacyCleanupNow();">
+                                🧹 <?php esc_html_e('Run Cleanup Now', 'contact-form-to-email'); ?>
+                            </button>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <div class="cfte-inline-row" style="justify-content:space-between;margin-top:18px;">
+                        <span class="cfte-help"><?php esc_html_e('WordPress Privacy Policy Guide, Export Personal Data, and Erase Personal Data tools are automatically active and reflect these settings.', 'contact-form-to-email'); ?></span>
+                        <button type="submit" class="cfte-btn cfte-btn-primary" onclick="document.getElementById('cp_cfte_privacy_action').value='save';">
+                            💾 <?php esc_html_e('Save Privacy Settings', 'contact-form-to-email'); ?>
+                        </button>
+                    </div>
+                </form>
+
+                <script type="text/javascript">
+                function cfteToggleCustomRetention(val) {
+                    var wrap = document.getElementById('cfte_retention_custom_wrap');
+                    if (wrap) {
+                        wrap.style.display = (val === 'custom') ? '' : 'none';
+                    }
+                }
+                function cfteToggleZeroStorageNote(val) {
+                    var note = document.getElementById('cfte_zero_storage_notice');
+                    if (note) {
+                        note.style.display = (val === '1') ? 'flex' : 'none';
+                    }
+                }
+                function cfteRunPrivacyCleanupNow() {
+                    if (!confirm('<?php echo esc_js( sprintf( __( 'Delete all submissions older than %d days right now? This cannot be undone.', 'contact-form-to-email' ), intval( $ret_days ) ) ); ?>')) {
+                        return;
+                    }
+                    document.getElementById('cp_cfte_privacy_action').value = 'cleanup_now';
+                    document.forms.cfte_privacy_settings_form.submit();
+                }
+                </script>
+                <?php endif; ?>
+            </div>
+        </div>
 
         <!-- Customization Area -->
             <div class="cfte-card">

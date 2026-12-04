@@ -4,19 +4,20 @@ Donate link: https://form2email.dwbooster.com/download
 Tags: contact form,contact,email,contact form database,ai
 Requires at least: 3.0.5
 Tested up to: 7.1
-Stable tag: 1.3.78
+Stable tag: 1.3.79
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Contact form with visual form builder, database storage, CSV/Excel export, and direct email replies powered by a free AI assistant.
+Contact form with visual form builder, database storage, CSV/Excel export, GDPR privacy tools, and optional AI-assisted replies.
 
 == Description ==
 
 Contact Form to Email features:
 
 	► Email delivery & notifications	
-	► Direct email reply with free AI assistant (no API key required)
-	► Saves messages into database
+	► Direct email reply with optional free AI assistant (no API key required)
+	► Saves messages into database (or Email-Only / Zero-Storage mode)
+	► Built-in GDPR & WordPress Privacy tools (Export, Erase, Retention, IP Anonymization)
 	► Export to Excel / CSV
 	► Printable list of messages
 	► Visual drag and drop form builder	
@@ -26,16 +27,18 @@ Contact Form to Email features:
 	► One-click contact form
 	► Classic and AJAX submission available
 	► Automatic email reports
-	► Supports GDPR-compliant forms
 	► ... and more features (see below)
 
-**Contact Form to Email** is a powerful and easy-to-use WordPress plugin to create **contact forms**, **send their data to email addresses**, and **reply directly from the admin dashboard with AI assistance**.
+**Contact Form to Email** is a powerful and easy-to-use WordPress plugin to create **contact forms**, **send their data to email addresses**, and **reply directly from the admin dashboard with optional AI assistance**.
 
-**Contact Form to Email** also **saves the contact form data into a database**, provides **printable reports**, and includes the option to **export selected data to CSV/Excel** files.
+**Contact Form to Email** also **saves the contact form data into a database** (with full WordPress Privacy & GDPR controls, or optional Zero-Storage mode), provides **printable reports**, and includes the option to **export selected data to CSV/Excel** files.
 
 = Contact Form to Email Main Features: =
 
-* **Direct Email Reply with AI Assistant:** Reply to bookings and contact messages directly from the WordPress admin messages list. Includes a built-in, free AI assistant to automatically draft polite, context-aware responses in seconds—with **no API key or external account required**.
+* **GDPR & WordPress Privacy Compliance:** Full integration with WordPress core privacy tools—including dynamic **Privacy Policy Guide** text (`Settings > Privacy > Policy Guide`), paginated **Personal Data Exporter** (`Tools > Export Personal Data`), and **Personal Data Eraser** (`Tools > Erase Personal Data`) supporting both permanent deletion and anonymization (preserving aggregate report counts).
+* **Data Retention, IP Anonymization & Zero-Storage Mode:** Configure automatic daily WP-Cron retention cleanup (30, 90, 180, 365 days, or custom 1–3650 days, plus on-demand cleanup), anonymize IP addresses with WordPress core's `wp_privacy_anonymize_ip()`, disable referrer URL storage for stricter data minimization, or enable **Email-Only / Zero-Storage mode** to deliver submissions by email without writing personal data to the database.
+* **Privacy-Friendly Cookies:** Contact forms do not set tracking or advertising cookies. When the optional visual Classic Captcha is enabled, only a single strictly necessary functional cookie (`rand_code`) is set with a 30-minute lifetime (`HttpOnly`, `SameSite=Lax`, and `Secure` over HTTPS) and immediately expired upon submission.
+* **Direct Email Reply with Optional AI Assistant:** Reply to bookings and contact messages directly from the WordPress admin messages list. Includes an optional, opt-in free AI assistant to automatically draft polite, context-aware responses in seconds—with **no API key or external account required**.
 * **Email delivery / notifications:** The contact form data is sent by email to one or more email addresses. It also supports configuring auto-replies to the user who filled out the contact form.
 * **Form data saved into the database:** Avoid losing submissions and keep a complete record of received contact form messages.
 * **Printable list of messages:** View the list of messages received from the contact form within a selected date range and print it.
@@ -43,13 +46,20 @@ Contact Form to Email features:
 * **Automatic reports:** Generate automatic reports of contact form usage and submitted data, including daily submission reports, cumulative hourly reports, and printable reports for specific fields to help you understand your data.
 * **Automatic email reports:** Send automatic reports to specified email addresses on a regular schedule.
 * **Form validation:** Set validation rules for each contact form field to keep your data clean.
-* **Anti-spam protection:** Built-in captcha anti-spam protection. No need to rely on external services for contact form anti-spam protection.
-* **Drag and drop contact form builder:** An intuitive contact form builder for customizing form fields and validation rules.
+* **Anti-spam protection:** Built-in invisible anti-spam protection and local captcha image verification. No need to rely on external services for contact form anti-spam protection.
+* **Drag and drop contact form builder:** An intuitive contact form builder for customizing form fields, GDPR acceptance checkboxes, and validation rules.
 * **Customizable email messages:** Specify the text of the contact form email notifications. Supports both plain text and HTML-formatted emails.
 * **Multi-language support:** The contact form builder allows you to enter field labels and validations in any language, with full support for special characters.
 * **Classic and AJAX submission:** After clicking the submit button, the user can be redirected to a "Thank You" page, or a "Thank You" message can be displayed on the same form page without refreshing it. This can be configured in the settings.
 * **Enable/Disable notifications:** Both email notifications to administrators and email confirmations to users can be optionally enabled or disabled from the settings area.
 
+= External Services =
+
+This plugin is designed to work locally without connecting to external services by default. It includes one optional, opt-in third-party integration:
+
+* **Pollinations.ai Text API (`https://text.pollinations.ai/`):** Used only if an administrator explicitly turns **On** the optional **AI Reply Assistant** toggle inside the Messages reply modal and clicks **Generate with AI**. When triggered, the plugin sends your WordPress site name, the selected submission text, and the administrator's reply instructions to `text.pollinations.ai` solely to generate a draft email reply. This feature is disabled by default and is never triggered by frontend visitors.
+  * Service website & terms: https://pollinations.ai/
+  * Privacy information: https://pollinations.ai/privacy
 
 = Contact Form to Email - More Features = 
  
@@ -71,7 +81,7 @@ The messages list helps you review past contact form submissions, reply directly
 
 Each message in the list includes quick action buttons:
 
-* **Reply (with AI Assistant):** Opens a reply modal pre-filled with the user's email address and original submission. You can type brief instructions (e.g., *"Confirm the booking for Tuesday at 10 AM"*) and click **Generate with AI** to draft a complete reply using a free, keyless AI service. Sent replies are automatically appended to the message record for easy tracking.
+* **Reply (with optional AI Assistant):** Opens a reply modal pre-filled with the user's email address and original submission. If you opt in to the AI Reply Assistant, you can type brief instructions (e.g., *"Confirm the booking for Tuesday at 10 AM"*) and click **Generate with AI** to draft a complete reply using a free, keyless AI service. Sent replies are automatically appended to the message record for easy tracking.
 * **Edit:** Modify the stored submission data.
 * **Delete:** Remove individual or marked submissions.
 
@@ -95,7 +105,7 @@ A **Print** button at the bottom of the page lets you print the value report for
 
 The Contact Form to Email plugin supports two types of automatic (periodic) email reports:
 
-* **Global Email Reports:** Configured below the list of forms. This option sends a report containing new submissions across all forms every specified number of days.
+* **Global Email Reports:** Configured under **Settings & Tools**. This option sends a report containing new submissions across all forms every specified number of days.
 
 * **Form Email Reports:** Configured on the settings page of each individual form. This option sends a report containing new submissions for that specific form every specified number of days.
 
@@ -108,7 +118,7 @@ The Contact Form to Email plugin is compatible with all character sets. The trou
 
 = Form Builder & AI-Assisted Replies =
 
-The plugin includes a visual drag-and-drop form builder to add, modify, and delete text fields, textareas, and email fields with their respective validations, plus an AI-assisted email reply system directly inside the bookings/messages list.
+The plugin includes a visual drag-and-drop form builder to add, modify, and delete text fields, textareas, email fields, and GDPR acceptance checkboxes with their respective validations, plus an optional AI-assisted email reply system directly inside the bookings/messages list.
 
 
 == Installation ==
@@ -118,8 +128,8 @@ To install Contact Form to Email, follow these steps:
 1. Download and unzip the Contact Form to Email plugin.
 2. Upload the entire `contact-form-to-email/` directory to the `/wp-content/plugins/` directory.
 3. Activate the Contact Form to Email plugin through the **Plugins** menu in WordPress.
-4. Configure the contact form settings under **Settings > Contact Form to Email**.
-5. To insert the contact form into a page or post, use the block or editor icon when editing content.
+4. Configure the contact form settings under **Contact Form to Email** in the WordPress admin menu.
+5. To insert the contact form into a page or post, use the **Contact Form to Email** Gutenberg block, the Publish Wizard, or the shortcode `[CONTACT_FORM_TO_EMAIL id="1"]`.
 
 == Frequently Asked Questions ==
 
@@ -127,9 +137,28 @@ To install Contact Form to Email, follow these steps:
 
 Please report security bugs found in the source code of the Contact Form to Email plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/b5999dcd-5fdc-4659-bd6c-8739770b7b7f). The Patchstack team will assist you with verification, CVE assignment, and notifying the developers of this plugin.
 
+= Q: Are the forms GDPR compliant and integrated with WordPress Privacy tools? =
+
+A: Yes. Contact Form to Email includes built-in GDPR and WordPress Privacy tools under **Contact Form to Email > Settings & Tools > Privacy & GDPR Compliance**:
+
+* **WordPress Privacy Policy Guide:** Automatically provides suggested privacy policy text under **Settings > Privacy > Policy Guide** tailored to your live settings (retention period, IP logging/anonymization, captcha cookie usage, database storage mode, and AI Reply Assistant status).
+* **Export & Erase Personal Data:** Fully integrated with WordPress **Tools > Export Personal Data** and **Tools > Erase Personal Data**. You can choose whether erasure permanently deletes matching submissions or anonymizes personal data while keeping aggregate submission counts for Reports.
+* **Automatic Data Retention:** Schedule automatic daily WP-Cron cleanup to delete submissions older than 30, 90, 180, 365, or a custom number of days (plus a one-click **Run Cleanup Now** action).
+* **IP Anonymization & Data Minimization:** Turn off IP logging per form, or enable **IP address anonymization** (`wp_privacy_anonymize_ip()`). You can also disable storing the submitting page's referrer URL.
+* **Consent Checkbox:** Add an **Acceptance / GDPR** checkbox field directly in the visual Form Builder.
+* **No Tracking Cookies:** No tracking or advertising cookies are set. If Classic Captcha is enabled, only a strictly necessary functional cookie (`rand_code`) is set with `HttpOnly` and `SameSite=Lax` flags and expired immediately after submission.
+
+= Q: Can I use the plugin without storing submissions in the database (Zero-Storage / Email-Only mode)? =
+
+A: Yes. Go to **Contact Form to Email > Settings & Tools > Privacy & GDPR Compliance** and set **Database storage mode** to **Email-only / Zero-storage mode**. New submissions will be delivered directly by email (both administrator notifications and customer auto-replies) without writing personal data to the WordPress database. Note that submissions sent while Zero-Storage mode is active will not appear in Messages, Reports, or CSV exports.
+
+= Q: How do I export or erase a user's personal data upon request? =
+
+A: Use WordPress's built-in privacy screens under **Tools > Export Personal Data** or **Tools > Erase Personal Data** and enter the requester's email address. Contact Form to Email automatically locates all matching submissions (both in the notification email column and inside submitted form fields) and exports or deletes/anonymizes them in paginated batches.
+
 = Q: Do I need an API key or paid account to use the AI Reply Assistant? =
 
-A: No. The AI Reply Assistant in the messages list works out of the box using a free, keyless AI service. You do not need to register for an external account or enter an API key to generate email replies.
+A: No. The AI Reply Assistant in the messages list is disabled by default (opt-in). When enabled by an administrator, it works out of the box using a free, keyless AI service (`text.pollinations.ai`) without requiring an API key or external account.
 
 = Q: How can I add specific fields into the email message? =
 
@@ -166,15 +195,9 @@ A: In the form builder within the administration area, click the **"Form Setting
 
 = Q: Can I align the form horizontally in two or more columns? =
 
-A: In the form editor, click a field and locate the setting named **"Add Css Layout Keywords"**. In that field, enter the name of a CSS class that will be applied to the field.
+A: In the form editor, click a field and use the visual **Field Width** picker (100%, 50%, 33%, 25%) or locate the setting named **"Add Css Layout Keywords"** and enter `column2`, `column3`, or `column4`.
 
-There are predefined CSS classes to align two, three, or four fields on the same line:
-
-    column2
-    column3
-    column4
-
-For example, if you want to place two fields on the same horizontal line, specify the class name `column2` for both fields.
+For example, if you want to place two fields on the same horizontal line, select 50% (or enter `column2`) for both fields.
 
 = Q: What does each field in the contact form settings area mean? =
 
@@ -186,7 +209,7 @@ A: For each contact form, you can edit the following settings:
 * **"From" email:** The email address used as the "From" address in notifications (when using a fixed "From" address).
 * **Destination emails (comma separated):** List of administrators who will receive the email notification.
 * **Email subject:** Subject of the notification email sent after form submission.
-* **Include additional information?:** Optional information about the user's IP address and browser.
+* **Include additional information?:** Optional information about the user's IP address and server time (can be anonymized globally under **Settings & Tools > Privacy & GDPR Compliance**).
 * **Thank you page (after sending the message):** After submitting the form, the user can be redirected to a page on your website (usually a "Thank You" page). Enter the page URL in this field.
 * **Email format?:** Select whether the email will be sent as plain text or HTML-formatted.
 * **Message:** Content of the notification email that you will receive after each submission of the contact form. Keep the tag `<%INFO%>`, which will be replaced automatically with the form data sent by the user.
@@ -220,15 +243,15 @@ A: For each contact form, you can edit the following settings:
 * **Border:** Border color.
 * **Font:** Base font used to render the text (four options included).
 
-**Automatic Reports (Send submissions in CSV format via email):** Contains settings to automatically send reports at a specified interval containing the data of all contact forms submitted during that period. Report settings are explained in detail under "Other Notes" (see "Customizing the automatic email reports"). Note: All submissions are stored in the contact form database, so they can be easily recovered when needed.
+**Automatic Reports (Send submissions in CSV format via email):** Contains settings to automatically send reports at a specified interval containing the data of all contact forms submitted during that period. Report settings are explained in detail under "Other Notes" (see "Customizing the automatic email reports"). Note: All submissions are stored in the contact form database (unless Zero-Storage mode is enabled), so they can be easily recovered when needed.
 
 = Q: Can I get the URL of the page where the form was displayed before submission? =
 
-A: Yes, you can add the tag `<%referrer%>` to the email content, and it will be replaced with the URL of the page where the form was displayed and submitted.
+A: Yes, you can add the tag `<%referrer%>` to the email content, and it will be replaced with the URL of the page where the form was displayed and submitted (unless referrer storage is disabled in **Settings & Tools > Privacy & GDPR Compliance**).
 
 = Q: How can I apply CSS styles to the contact form fields? =
 
-A: To modify the **overall styles of the contact form fields and labels**, add the needed styles in the **"Customization area > Add Custom Styles"** (at the bottom of the page that contains the list of forms):
+A: To modify the **overall styles of the contact form fields and labels**, add the needed styles in the **"Settings & Tools > Customization Area > Add Custom Styles (CSS)"**:
 
 * **Change the styles of all field labels:**
 
@@ -259,7 +282,7 @@ A: To modify the **overall styles of the contact form fields and labels**, add t
 * **Step #1:** In the contact form builder, click a field to edit its details and find the setting named **"Add CSS Layout Keywords"**.
 * **Step #2:** Add a class name into that field so the style specified in the CSS class will be applied to that field.
 * **Step #3 (Note):** Don't add raw CSS rules directly in the form builder—enter only the name of a CSS class.
-* **Step #4:** Place the CSS class definition either into the **"Customization area > Add Custom Styles"** section, your theme's CSS file, or `wp-content/plugins/contact-form-to-email/css/stylepublic.css`.
+* **Step #4:** Place the CSS class definition either into the **"Customization Area > Add Custom Styles (CSS)"** section, your theme's CSS file, or `wp-content/plugins/contact-form-to-email/css/stylepublic.css`.
 
 **Examples:** Add a class named `specialclass` into the setting **"Add CSS Layout Keywords"** and add one of these CSS rules: 
 
@@ -277,14 +300,10 @@ A: To modify the **overall styles of the contact form fields and labels**, add t
 
 To see the modifications on the public contact form, you may need to refresh the page or clear the browser cache so old CSS styles aren't loaded from cache.
 
-= Q: Are the forms GDPR compliant? =
-
-A: Yes. In all plugin versions, you can turn off IP tracking to avoid saving user IP data, and an "Accept terms / GDPR" field is available.
-
 
 == Other Notes ==
 
-**Replying to contact form messages with AI:** Go to the **"Messages"** section and click the **"Reply"** button next to any submission. A modal window will open with the recipient's email address and original message pre-loaded. You can optionally enter brief instructions in the **AI Assistant Instructions** box and click **Generate with AI** to automatically compose a response without needing an API key, then click **Send Reply**.
+**Replying to contact form messages with AI:** Go to the **"Messages"** section and click the **"Reply"** button next to any submission. A modal window will open with the recipient's email address and original message pre-loaded. You can optionally enable the **AI Reply Assistant**, enter brief instructions in the **AI Assistant Instructions** box, and click **Generate with AI** to automatically compose a response without needing an API key, then click **Send Reply**.
 
 **Opening the contact form messages in Excel:** Go to either the "Reports" or "Messages" section and click the button labeled **"Export to CSV"**. CSV files can be opened in Excel—just double-click the downloaded CSV file, and it will display the selected contact form submissions, one per line.
 
@@ -304,7 +323,7 @@ There is a settings section in each form that allows you to specify the label of
 
 The `class="pbSubmit"` selector can be used to modify the button styles. 
 
-The styles can be applied in any of the CSS files of your theme or added in **"Contact Form to Email > Customization area > Add Custom Styles"** (at the bottom of the page that contains the list of forms).
+The styles can be applied in any of the CSS files of your theme or added in **"Contact Form to Email > Settings & Tools > Customization Area > Add Custom Styles (CSS)"**.
 
 For further modifications, the submit button is located at the end of the file `cp-public-int.inc.php`.
 
@@ -326,7 +345,7 @@ The settings for the email reports (both global and per-form reports) include th
 
 = The contact form database =  
 
-The messages received via the contact form are stored in the WordPress database table `wp_cftemail_messages`. You can export that data as automatic email reports or in CSV/Excel format from the messages list area. If needed, you can also query that table directly for further processing of the contact form data.
+The messages received via the contact form are stored in the WordPress database table `wp_cftemail_messages` (unless Email-Only / Zero-Storage mode is enabled). You can export that data as automatic email reports or in CSV/Excel format from the messages list area. If needed, you can also query that table directly for further processing of the contact form data.
 
 = Importing messages =  
 
@@ -358,6 +377,7 @@ The following field types are currently available in the version published in th
 * **Single Line Text:** Classic one-line text input.
 * **Email:** Validates that the email address has a valid format.
 * **Paragraph Text:** Classic multi-line (`textarea`) text input.
+* **Acceptance / GDPR Checkbox:** Required consent checkbox for terms and privacy acceptance.
 
 In other versions of the plugin, the following fields are also available: Numeric field with specific validations, Date-picker, Checkboxes, Multiple Choice Radio buttons, Dropdown / Select, Upload file fields, Password, Phone with specific validations, static texts, section breaks, and page breaks for multi-page contact forms.
 
@@ -379,6 +399,12 @@ In other versions of the plugin, the following fields are also available: Numeri
 8. Elementor integration
 
 == Changelog ==
+
+= 1.3.79 =
+* Added full WordPress Privacy API integration: dynamic Privacy Policy Guide text, paginated Personal Data Exporter, and Personal Data Eraser (supporting Delete and Anonymize modes).
+* Added Privacy & GDPR Compliance settings under Settings & Tools: automatic daily WP-Cron data retention cleanup (with on-demand cleanup), IP address anonymization via `wp_privacy_anonymize_ip()`, referrer URL minimization toggle, and optional Email-Only / Zero-Storage mode.
+* Improved ePrivacy cookie handling: removed unnecessary PHP session starts when Classic Captcha is disabled, aligned `rand_code` cookie TTL with the 30-minute transient, added `HttpOnly`, `SameSite=Lax`, and `Secure` flags, and fixed cookie expiration on form submission.
+* Consolidated duplicated admin inline CSS into dedicated stylesheets (`css/cfte-admin-ui.css`, `css/style.css`, and `css/cfte-block-editor.css`) and removed legacy Google CDN script fallback.
 
 = 1.3.78 =
 * Interface update (modernized easy to use low friction dashboard)
@@ -1215,5 +1241,5 @@ In other versions of the plugin, the following fields are also available: Numeri
 
 == Upgrade Notice ==
 
-= 1.3.78 =
-* Interface update (modernized easy to use low friction dashboard)
+= 1.3.79 =
+Added full WordPress Privacy & GDPR compliance tools (Policy Guide, Export/Erase Personal Data, auto-retention cleanup, IP anonymization, and Zero-Storage mode), improved cookie handling, and consolidated admin stylesheets.

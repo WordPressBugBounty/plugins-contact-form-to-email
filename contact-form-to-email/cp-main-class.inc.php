@@ -364,9 +364,10 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
         if (CP_CFEMAIL_DEFER_SCRIPTS_LOADING)
         {
-            wp_enqueue_style('cfte-stylepublic',  plugins_url('css/stylepublic.css', __FILE__), array(), '1.3.78' );
-            wp_enqueue_style('cfte-stylecalendar', plugins_url('css/cupertino/jquery-ui-1.8.20.custom.css', __FILE__));
-            wp_enqueue_style('cfte-custompublicstyle', $this->get_site_url( false ).'?cp_cfte_resources=css');
+            $cfte_ver = defined('CP_CFEMAIL_VERSION') ? CP_CFEMAIL_VERSION : '1.3.78';
+            wp_enqueue_style('cfte-stylepublic',  plugins_url('css/stylepublic.css', __FILE__), array(), $cfte_ver );
+            wp_enqueue_style('cfte-stylecalendar', plugins_url('css/cupertino/jquery-ui-1.8.20.custom.css', __FILE__), array(), $cfte_ver );
+            wp_enqueue_style('cfte-custompublicstyle', $this->get_site_url( false ).'?cp_cfte_resources=css', array(), $cfte_ver );
             
             wp_deregister_script($this->prefix.'_validate_script');
             wp_register_script($this->prefix.'_validate_script', plugins_url('/js/jquery.validate.js', __FILE__));
@@ -442,14 +443,6 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                              var $err = $dexQuery(document.createElement('div'))
                                  .addClass('cfte_submit_error')
                                  .attr('role', 'alert')
-                                 .css({
-                                     margin: '10px 0',
-                                     padding: '10px 14px',
-                                     border: '1px solid #dc3232',
-                                     background: '#fef2f2',
-                                     color: '#991b1b',
-                                     borderRadius: '4px'
-                                 })
                                  .text(errText);
                              $form.prepend($err);
                          }
@@ -687,7 +680,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             // It can be manually activated by the user if needed from the troubleshoot settings area of the plugin
             ?>
                  <?php $plugin_url = plugins_url('', __FILE__); ?>
-                 <link href="<?php echo plugins_url('css/stylepublic.css?ver=1.3.78', __FILE__); ?>" type="text/css" rel="stylesheet" />
+                 <link href="<?php echo esc_url( plugins_url('css/stylepublic.css?ver=' . (defined('CP_CFEMAIL_VERSION') ? CP_CFEMAIL_VERSION : '1.3.78'), __FILE__) ); ?>" type="text/css" rel="stylesheet" />
                  <link href="<?php echo plugins_url('css/cupertino/jquery-ui-1.8.20.custom.css', __FILE__); ?>" type="text/css" rel="stylesheet" />
                  <script type='text/javascript' src='<?php echo $plugin_url.'/../../../wp-includes/js/jquery/jquery.js'; ?>'></script>
                  <script type='text/javascript' src='<?php echo $plugin_url.'/../../../wp-includes/js/jquery/ui/'.$prefix_ui.'core.min.js'; ?>'></script>
@@ -883,18 +876,30 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     }
 
     
+    function gutenberg_block_editor_styles() {
+        if ( ! is_admin() ) {
+            return;
+        }
+        $cfte_ver = defined('CP_CFEMAIL_VERSION') ? CP_CFEMAIL_VERSION : '1.3.78';
+        wp_enqueue_style('cfte-block-editor', plugins_url('css/cfte-block-editor.css', __FILE__), array(), $cfte_ver);
+    }
+
+
     function gutenberg_block() {
         global $wpdb;
+
+        $cfte_ver = defined('CP_CFEMAIL_VERSION') ? CP_CFEMAIL_VERSION : '1.3.78';
 
         wp_enqueue_script(
             'cfte_gutenberg_editor',
             plugins_url('/js/block.js?nc=2', __FILE__),
             array('wp-blocks', 'wp-element', 'wp-components', 'wp-server-side-render', 'wp-block-editor'),
-            false,
+            $cfte_ver,
             true
         );
 
-        wp_enqueue_style('cfte-publicstyle', plugins_url('css/stylepublic.css', __FILE__));
+        wp_enqueue_style('cfte-publicstyle', plugins_url('css/stylepublic.css', __FILE__), array(), $cfte_ver);
+        wp_enqueue_style('cfte-block-editor', plugins_url('css/cfte-block-editor.css', __FILE__), array(), $cfte_ver);
 
         $forms = array();
         $rows = $wpdb->get_results("SELECT id,form_name FROM ".$wpdb->prefix.$this->table_items." ORDER BY form_name");
@@ -957,16 +962,16 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         if ( is_array( $form_data ) && ! empty( $form_data[1][0] ) ) {
             $meta = $form_data[1][0];
             if ( ! empty( $meta->title ) ) {
-                $header_html .= '<div style="font-size:18px;font-weight:700;color:#0f172a;margin:0 0 4px;">' . esc_html( $meta->title ) . '</div>';
+                $header_html .= '<div class="cfte-gb-title">' . esc_html( $meta->title ) . '</div>';
             }
             if ( ! empty( $meta->description ) ) {
-                $header_html .= '<div style="font-size:13px;color:#475569;margin:0 0 14px;line-height:1.45;">' . esc_html( $meta->description ) . '</div>';
+                $header_html .= '<div class="cfte-gb-desc">' . esc_html( $meta->description ) . '</div>';
             }
         }
 
         $fields_html = '';
         if ( is_array( $form_data ) && ! empty( $form_data[0] ) && is_array( $form_data[0] ) ) {
-            $fields_html .= '<div style="display:flex;flex-wrap:wrap;gap:12px;">';
+            $fields_html .= '<div class="cfte-gb-fields">';
             foreach ( $form_data[0] as $field ) {
                 $ftype      = isset( $field->ftype ) ? (string) $field->ftype : 'ftext';
                 $title      = isset( $field->title ) ? (string) $field->title : '';
@@ -977,93 +982,92 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                 $size       = isset( $field->size ) ? (string) $field->size : 'medium';
 
                 // Column width mapping
-                $flex_basis = '100%';
+                $col_class = '';
                 if ( preg_match( '/\bcolumn4\b/', $csslayout ) ) {
-                    $flex_basis = 'calc(25% - 9px)';
+                    $col_class = ' cfte-gb-field--col4';
                 } elseif ( preg_match( '/\bcolumn3\b/', $csslayout ) ) {
-                    $flex_basis = 'calc(33.333% - 8px)';
+                    $col_class = ' cfte-gb-field--col3';
                 } elseif ( preg_match( '/\bcolumn2\b/', $csslayout ) ) {
-                    $flex_basis = 'calc(50% - 6px)';
+                    $col_class = ' cfte-gb-field--col2';
                 }
 
                 // Input width mapping (full column width when placed in columns)
-                $input_width = '100%';
-                if ( $flex_basis === '100%' ) {
+                $input_class = 'cfte-gb-input';
+                if ( $col_class === '' ) {
                     if ( $size === 'small' ) {
-                        $input_width = '35%';
+                        $input_class .= ' cfte-gb-input--sm';
                     } elseif ( $size === 'medium' ) {
-                        $input_width = '65%';
+                        $input_class .= ' cfte-gb-input--md';
                     }
                 }
 
-                $req_mark    = $required ? '<span style="color:#dc2626;margin-left:3px;">*</span>' : '';
-                $input_style = 'width:' . $input_width . ';max-width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#ffffff;color:#64748b;font-size:13px;box-sizing:border-box;';
+                $req_mark = $required ? '<span class="cfte-gb-req">*</span>' : '';
 
-                $fields_html .= '<div style="flex:0 0 ' . $flex_basis . ';min-width:120px;box-sizing:border-box;">';
+                $fields_html .= '<div class="cfte-gb-field' . $col_class . '">';
 
                 if ( $ftype === 'fSectionBreak' ) {
-                    $fields_html .= '<hr style="border:0;border-top:1px solid #e2e8f0;margin:8px 0;" />';
+                    $fields_html .= '<hr class="cfte-gb-hr" />';
                     if ( $title !== '' ) {
-                        $fields_html .= '<div style="font-weight:700;font-size:14px;color:#0f172a;">' . esc_html( $title ) . '</div>';
+                        $fields_html .= '<div class="cfte-gb-section-title">' . esc_html( $title ) . '</div>';
                     }
                 } elseif ( $ftype === 'fCommentArea' ) {
-                    $fields_html .= '<div style="font-size:13px;color:#475569;padding:4px 0;">' . esc_html( $userhelp !== '' ? $userhelp : $title ) . '</div>';
+                    $fields_html .= '<div class="cfte-gb-comment">' . esc_html( $userhelp !== '' ? $userhelp : $title ) . '</div>';
                 } elseif ( $ftype === 'facceptance' ) {
-                    $fields_html .= '<label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#0f172a;font-weight:500;">'
-                        . '<input type="checkbox" disabled="disabled" style="margin:0;" />'
+                    $fields_html .= '<label class="cfte-gb-acceptance">'
+                        . '<input type="checkbox" disabled="disabled" />'
                         . '<span>' . esc_html( $title ) . $req_mark . '</span>'
                         . '</label>';
                 } elseif ( $ftype === 'ftextarea' ) {
-                    $fields_html .= '<label style="display:block;font-size:13px;font-weight:600;color:#0f172a;margin-bottom:5px;">' . esc_html( $title ) . $req_mark . '</label>'
-                        . '<textarea disabled="disabled" rows="3" placeholder="' . esc_attr( $predefined ) . '" style="' . $input_style . 'resize:none;"></textarea>';
+                    $fields_html .= '<label class="cfte-gb-label">' . esc_html( $title ) . $req_mark . '</label>'
+                        . '<textarea disabled="disabled" rows="3" placeholder="' . esc_attr( $predefined ) . '" class="' . $input_class . ' cfte-gb-textarea"></textarea>';
                 } elseif ( $ftype === 'fdropdown' ) {
                     $first_choice = ( ! empty( $field->choices ) && is_array( $field->choices ) ) ? $field->choices[0] : __( 'Select an option...', 'contact-form-to-email' );
-                    $fields_html .= '<label style="display:block;font-size:13px;font-weight:600;color:#0f172a;margin-bottom:5px;">' . esc_html( $title ) . $req_mark . '</label>'
-                        . '<select disabled="disabled" style="' . $input_style . '"><option>' . esc_html( $first_choice ) . '</option></select>';
+                    $fields_html .= '<label class="cfte-gb-label">' . esc_html( $title ) . $req_mark . '</label>'
+                        . '<select disabled="disabled" class="' . $input_class . '"><option>' . esc_html( $first_choice ) . '</option></select>';
                 } elseif ( $ftype === 'fradio' || $ftype === 'fcheck' ) {
                     $itype = ( $ftype === 'fradio' ) ? 'radio' : 'checkbox';
-                    $fields_html .= '<div style="font-size:13px;font-weight:600;color:#0f172a;margin-bottom:5px;">' . esc_html( $title ) . $req_mark . '</div>';
+                    $fields_html .= '<div class="cfte-gb-label">' . esc_html( $title ) . $req_mark . '</div>';
                     $choices = ( ! empty( $field->choices ) && is_array( $field->choices ) ) ? $field->choices : array();
                     foreach ( $choices as $ch ) {
-                        $fields_html .= '<label style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px;color:#334155;">'
-                            . '<input type="' . $itype . '" disabled="disabled" style="margin:0;" /> ' . esc_html( $ch )
+                        $fields_html .= '<label class="cfte-gb-choice">'
+                            . '<input type="' . $itype . '" disabled="disabled" /> ' . esc_html( $ch )
                             . '</label>';
                     }
                 } else {
                     $html_type = ( $ftype === 'femail' ) ? 'email' : ( $ftype === 'fpassword' ? 'password' : 'text' );
                     $placeholder = $predefined !== '' ? $predefined : ( $ftype === 'femail' ? 'name@example.com' : '' );
-                    $fields_html .= '<label style="display:block;font-size:13px;font-weight:600;color:#0f172a;margin-bottom:5px;">' . esc_html( $title ) . $req_mark . '</label>'
-                        . '<input type="' . $html_type . '" disabled="disabled" value="" placeholder="' . esc_attr( $placeholder ) . '" style="' . $input_style . '" />';
+                    $fields_html .= '<label class="cfte-gb-label">' . esc_html( $title ) . $req_mark . '</label>'
+                        . '<input type="' . $html_type . '" disabled="disabled" value="" placeholder="' . esc_attr( $placeholder ) . '" class="' . $input_class . '" />';
                 }
 
                 if ( $userhelp !== '' && $ftype !== 'fCommentArea' ) {
-                    $fields_html .= '<div style="font-size:11.5px;color:#64748b;margin-top:4px;">' . esc_html( $userhelp ) . '</div>';
+                    $fields_html .= '<div class="cfte-gb-help">' . esc_html( $userhelp ) . '</div>';
                 }
 
                 $fields_html .= '</div>';
             }
             $fields_html .= '</div>';
         } else {
-            $fields_html = '<div style="font-size:13px;color:#64748b;font-style:italic;">' . esc_html__( 'This form has no fields yet.', 'contact-form-to-email' ) . '</div>';
+            $fields_html = '<div class="cfte-gb-empty">' . esc_html__( 'This form has no fields yet.', 'contact-form-to-email' ) . '</div>';
         }
 
         $captcha_note = '';
         if ( $this->get_option( 'cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha ) === 'true' ) {
-            $captcha_note = '<div style="margin-top:12px;padding:8px 12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;font-size:12px;color:#475569;display:inline-block;">🛡️ '
+            $captcha_note = '<div class="cfte-gb-captcha">🛡️ '
                 . esc_html__( 'Anti-spam Captcha Verification', 'contact-form-to-email' )
                 . '</div>';
         }
 
-        return '<div class="cfte-gutenberg-preview" style="border:1px solid #e2e8f0;background:#ffffff;border-radius:10px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,23,42,0.06);font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;pointer-events:none;user-select:none;">'
-            . '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #f1f5f9;">'
-            . '<span style="font-size:12px;font-weight:700;color:#4f46e5;background:#eef2ff;padding:3px 10px;border-radius:999px;">✉️ ' . esc_html( $form_name ) . ' (#' . $form_id . ')</span>'
-            . '<span style="font-size:11.5px;color:#64748b;">' . esc_html__( 'Editor Preview', 'contact-form-to-email' ) . '</span>'
+        return '<div class="cfte-gutenberg-preview">'
+            . '<div class="cfte-gb-topbar">'
+            . '<span class="cfte-gb-badge">✉️ ' . esc_html( $form_name ) . ' (#' . $form_id . ')</span>'
+            . '<span class="cfte-gb-tag">' . esc_html__( 'Editor Preview', 'contact-form-to-email' ) . '</span>'
             . '</div>'
             . $header_html
             . $fields_html
             . $captcha_note
-            . '<div style="margin-top:16px;">'
-            . '<button type="button" disabled="disabled" style="background:#4f46e5;color:#ffffff;border:none;border-radius:7px;padding:9px 20px;font-size:13.5px;font-weight:600;opacity:0.95;">' . esc_html( $submit_label ) . '</button>'
+            . '<div class="cfte-gb-actions">'
+            . '<button type="button" disabled="disabled" class="cfte-gb-submit">' . esc_html( $submit_label ) . '</button>'
             . '</div>'
             . '</div>';
         
@@ -1090,15 +1094,50 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             $this->menu_parameter . '_addons',
             $this->menu_parameter . '_tools',
         );
-        if (in_array($current_page, $plugin_pages, true) && $this->get_param("addbk") != '1' && !$this->get_param("edititem"))
-        {           
-            wp_enqueue_script( $this->prefix.'_builder_script', plugins_url('/js/fbuilderf.jquery.js?nc=5', __FILE__),array("jquery","jquery-ui-core","jquery-ui-sortable","jquery-ui-tabs","jquery-ui-droppable","jquery-ui-button","jquery-ui-datepicker") );
-            wp_enqueue_style('cfte-adminstyles', plugins_url('css/style.css', __FILE__) );
-            wp_enqueue_style('cfte-admincalendarstyles', plugins_url('css/cupertino/jquery-ui-1.8.20.custom.css', __FILE__) );
-            wp_enqueue_style('cfte-newadminstyle', plugins_url('/css/newadminlayout.css', __FILE__));
-            //wp_enqueue_style('jquery-style', 'https://ajax.googleapis.com/ajax/libs/jqueryui/1.8.2/themes/smoothness/jquery-ui.css');
-			if ($this->get_param("report") == '1' || $current_page == $this->menu_parameter . '_reports')
-				wp_enqueue_script( $this->prefix.'_excanvas', plugins_url('/js/excanvas.min.js', __FILE__));
+        if (in_array($current_page, $plugin_pages, true))
+        {
+            $cfte_ver = defined('CP_CFEMAIL_VERSION') ? CP_CFEMAIL_VERSION : '1.3.78';
+
+            // Shared admin UI stylesheet loads on ALL plugin admin screens (including addbk & edititem)
+            wp_enqueue_style('cfte-admin-ui', plugins_url('css/cfte-admin-ui.css', __FILE__), array(), $cfte_ver );
+
+            $is_edit_code  = ( isset($_GET["edit"]) && $_GET["edit"] == '1' );
+            $is_messages   = ( $current_page === $this->menu_parameter . '_messages' || ($current_page === $this->menu_parameter && $this->get_param("list") == '1') );
+            $is_reports    = ( $current_page === $this->menu_parameter . '_reports' || ($current_page === $this->menu_parameter && $this->get_param("report") == '1') );
+            $is_add_or_ed  = ( $this->get_param("addbk") == '1' || (bool) $this->get_param("edititem") );
+            $is_pwizard    = ( $this->get_param("pwizard") == '1' );
+            $has_cal_param = ( $this->get_param("cal") || $this->get_param("cal") === '0' );
+
+            $is_form_builder = (
+                $current_page === $this->menu_parameter &&
+                $has_cal_param &&
+                ! $is_edit_code &&
+                ! $is_messages &&
+                ! $is_reports &&
+                ! $is_add_or_ed &&
+                ! $is_pwizard
+            );
+
+            if ( $is_form_builder )
+            {
+                wp_enqueue_script(
+                    $this->prefix.'_builder_script',
+                    plugins_url('/js/fbuilderf.jquery.js?nc=5', __FILE__),
+                    array("jquery","jquery-ui-core","jquery-ui-sortable","jquery-ui-tabs","jquery-ui-droppable","jquery-ui-button","jquery-ui-datepicker"),
+                    $cfte_ver
+                );
+                wp_enqueue_style('cfte-admincalendarstyles', plugins_url('css/cupertino/jquery-ui-1.8.20.custom.css', __FILE__), array(), $cfte_ver );
+                wp_enqueue_style('cfte-adminstyles', plugins_url('css/style.css', __FILE__), array('cfte-admin-ui', 'cfte-admincalendarstyles'), $cfte_ver );
+            }
+            elseif ( $is_messages || $is_reports )
+            {
+                wp_enqueue_script('jquery-ui-datepicker');
+                wp_enqueue_style('cfte-admincalendarstyles', plugins_url('css/cupertino/jquery-ui-1.8.20.custom.css', __FILE__), array(), $cfte_ver );
+                if ( $is_reports )
+                {
+                    wp_enqueue_script( $this->prefix.'_excanvas', plugins_url('/js/excanvas.min.js', __FILE__), array(), $cfte_ver );
+                }
+            }
         }
         if( 'post.php' != $hook  && 'post-new.php' != $hook )
             return;
@@ -1326,16 +1365,25 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
         if ($this->get_param($this->prefix.'_id')) $this->item = $this->get_param($this->prefix.'_id');
 
-        if (function_exists('session_start')) @session_start();
+        $sequence = '';
         if (isset($_GET["ps"])) $sequence = sanitize_key($_GET["ps"]); else if (isset($_POST["cp_pform_psequence"])) $sequence = sanitize_key($_POST["cp_pform_psequence"]);
+
+        $is_authorized_admin = ( is_admin() && current_user_can( 'edit_pages' ) );
+        $classic_captcha_enabled = ( !$is_authorized_admin && $this->get_option('cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha) != 'false' );
+
+        // Only start a PHP session when Classic Captcha verification is required or a session cookie already exists
+        if (
+            function_exists('session_start') &&
+            ( $classic_captcha_enabled || isset($_GET['hdcaptcha_'.$this->prefix.'_post']) || !empty($_COOKIE[session_name()]) )
+        ) {
+            @session_start();
+        }
         
         $captcha_tr = '';
         if (!empty($_COOKIE['rand_code'.$sequence])) $captcha_tr = get_transient( "cpeople-captcha-".sanitize_key($_COOKIE['rand_code'.$sequence]));
 
-        $is_authorized_admin = ( is_admin() && current_user_can( 'edit_pages' ) );
-
         if (
-               (!$is_authorized_admin && $this->get_option('cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha) != 'false') &&
+               $classic_captcha_enabled &&
                ( !isset($_SESSION['rand_code'.$sequence]) || (strtolower($this->get_param('hdcaptcha_'.$this->prefix.'_post')) != strtolower($_SESSION['rand_code'.$sequence])) ||
                  ($_SESSION['rand_code'.$sequence] == '')
                )
@@ -1345,8 +1393,10 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                )
            )
         {
-            $_SESSION['rand_code'.$sequence] = '';
-            setCookie('rand_code'.$sequence, '', time()+36000,"/");
+            if (isset($_SESSION['rand_code'.$sequence])) {
+                unset($_SESSION['rand_code'.$sequence]);
+            }
+            $this->clear_captcha_cookie($sequence);
             echo 'captchafailed';
             exit;
         }
@@ -1409,12 +1459,16 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         }
 
 
+        $privacy_settings = class_exists('CP_ContactFormToEmail_Privacy')
+            ? CP_ContactFormToEmail_Privacy::get_settings()
+            : array('anonymize_ip' => false, 'store_referrer' => true, 'disable_db_storage' => false);
+
         // grab posted data
         //---------------------------
         $buffer = "";
         $params = array();
         $founddata = false;
-        if (!(isset($_POST["edititem"]) && $_POST["edititem"]))
+        if (!(isset($_POST["edititem"]) && $_POST["edititem"]) && !empty($privacy_settings['store_referrer']))
             $params["referrer"] = esc_url_raw($_POST["refpage".$sequence]);
         foreach ($_POST as $item => $value)
             if (isset($fields[str_replace($sequence,'',$item)]))
@@ -1432,11 +1486,20 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             exit;
         }
                 
-        $_SESSION['rand_code'.$sequence] = '';
-        if (!empty($_COOKIE['rand_code'.$sequence])) $captcha_tr = delete_transient( "cpeople-captcha-".sanitize_key($_COOKIE['rand_code'.$sequence]));
-        setCookie('rand_code'.$sequence, '', time()+36000,"/");
+        if (isset($_SESSION['rand_code'.$sequence])) {
+            unset($_SESSION['rand_code'.$sequence]);
+        }
+        $this->clear_captcha_cookie($sequence);
 
         $saveipaddr = ('true' == $this->get_option('fp_inc_additional_info', CP_CFEMAIL_DEFAULT_fp_inc_additional_info));
+        $stored_ipaddr = '-';
+        if ($saveipaddr)
+        {
+            $raw_ip = $this->getRealUserIP();
+            $stored_ipaddr = (!empty($privacy_settings['anonymize_ip']) && class_exists('CP_ContactFormToEmail_Privacy'))
+                ? CP_ContactFormToEmail_Privacy::anonymize_ip($raw_ip)
+                : $raw_ip;
+        }
         
 	    /**
 	     * Action called before insert the data into database. 
@@ -1444,46 +1507,68 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 	     */							
 	    do_action_ref_array( 'cfte_process_data_before_insert', array(&$params) );
         
-        // insert into database
-        //---------------------------
-        $wpdb->query("ALTER TABLE ".$wpdb->prefix.$this->table_messages." CHANGE `ipaddr` `ipaddr` VARCHAR(250)");
         $to = trim((string) $this->get_option('cu_user_email_field', CP_CFEMAIL_DEFAULT_cu_user_email_field));
         if (($to === '' || !isset($fields[$to])) && $first_email_field !== '')
             $to = $first_email_field;
         $notify_to_val = ($to !== '' && isset($_POST[$to.$sequence])) ? sanitize_email($_POST[$to.$sequence]) : '';
-        if (isset($_POST["edititem"]) && $_POST["edititem"] && current_user_can('edit_pages'))
-        {
-            $rows_affected = $wpdb->update( $wpdb->prefix.$this->table_messages, array( 
-                                                                                    'notifyto' => $notify_to_val,
-                                                                                    'posted_data' => serialize($params),
-                                                                                    'data' =>$buffer_A
-                                                                                   ),
-                                                                                   array (
-                                                                                    'id' => intval($_POST["edititem"])
-                                                                                   )
-                                                                                   );
-        }
-        else        
-            $rows_affected = $wpdb->insert( $wpdb->prefix.$this->table_messages, array( 'formid' => $this->item,
-                                                                                    'time' => current_time('mysql'),
-                                                                                    'ipaddr' => ($saveipaddr?$this->getRealUserIP():'-'),
-                                                                                    'notifyto' => $notify_to_val,
-                                                                                    'posted_data' => serialize($params),
-                                                                                    'data' =>$buffer_A
-                                                                                   ) );
-        if (!$rows_affected && !isset($_POST["edititem"]))
-        {
-            echo 'Error saving data! Please try again.';
-            echo '<br /><br />If the error persists  please be sure you are using the latest version and in that case contact support service at https://form2email.dwbooster.com/contact-us?debug=db';
-            exit;
-        }
 
-        if (isset($_POST["edititem"]) && $_POST["edititem"])
-            $item_number = intval($_POST["edititem"]);
+        $is_edit_item       = ( isset($_POST["edititem"]) && $_POST["edititem"] && current_user_can('edit_pages') );
+        $disable_db_storage = ( ! $is_edit_item && ! empty($privacy_settings['disable_db_storage']) );
+        $submission_record  = null;
+
+        if ( $disable_db_storage )
+        {
+            // Email-only / Zero-storage mode: send emails from memory without persisting PII in the database
+            $item_number = 0;
+            $submission_record = (object) array(
+                'id'          => 0,
+                'formid'      => intval($this->item),
+                'time'        => current_time('mysql'),
+                'ipaddr'      => $stored_ipaddr,
+                'notifyto'    => $notify_to_val,
+                'data'        => $buffer_A,
+                'posted_data' => serialize($params),
+            );
+        }
         else
         {
-            $myrows = $wpdb->get_results( "SELECT MAX(id) as max_id FROM ".$wpdb->prefix.$this->table_messages );
-            $item_number = $myrows[0]->max_id;
+            // insert into database
+            //---------------------------
+            $wpdb->query("ALTER TABLE ".$wpdb->prefix.$this->table_messages." CHANGE `ipaddr` `ipaddr` VARCHAR(250)");
+            if ( $is_edit_item )
+            {
+                $rows_affected = $wpdb->update( $wpdb->prefix.$this->table_messages, array( 
+                                                                                        'notifyto' => $notify_to_val,
+                                                                                        'posted_data' => serialize($params),
+                                                                                        'data' =>$buffer_A
+                                                                                       ),
+                                                                                       array (
+                                                                                        'id' => intval($_POST["edititem"])
+                                                                                       )
+                                                                                       );
+            }
+            else        
+                $rows_affected = $wpdb->insert( $wpdb->prefix.$this->table_messages, array( 'formid' => $this->item,
+                                                                                        'time' => current_time('mysql'),
+                                                                                        'ipaddr' => $stored_ipaddr,
+                                                                                        'notifyto' => $notify_to_val,
+                                                                                        'posted_data' => serialize($params),
+                                                                                        'data' =>$buffer_A
+                                                                                       ) );
+            if (!$rows_affected && !isset($_POST["edititem"]))
+            {
+                echo 'Error saving data! Please try again.';
+                echo '<br /><br />If the error persists  please be sure you are using the latest version and in that case contact support service at https://form2email.dwbooster.com/contact-us?debug=db';
+                exit;
+            }
+
+            if (isset($_POST["edititem"]) && $_POST["edititem"])
+                $item_number = intval($_POST["edititem"]);
+            else
+            {
+                $myrows = $wpdb->get_results( "SELECT MAX(id) as max_id FROM ".$wpdb->prefix.$this->table_messages );
+                $item_number = $myrows[0]->max_id;
+            }
         }
 
 
@@ -1497,7 +1582,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 	     */							
 	    do_action( 'cfte_process_data', $params );
 
-        $this->ready_to_go_reservation($item_number, "", $params);
+        $this->ready_to_go_reservation($item_number, "", $params, $submission_record);
 
         if ($is_authorized_admin)
         {
@@ -1517,25 +1602,68 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     }
 
 
-    function ready_to_go_reservation($itemnumber, $payer_email = "", $params = array())
+    /**
+     * Delete the captcha transient and expire the functional rand_code cookie only when it exists.
+     *
+     * @param string $sequence Sanitized form instance sequence suffix.
+     */
+    private function clear_captcha_cookie( $sequence )
+    {
+        $cookie_name = 'rand_code' . $sequence;
+        if ( empty( $_COOKIE[ $cookie_name ] ) ) {
+            return;
+        }
+
+        delete_transient( 'cpeople-captcha-' . sanitize_key( $_COOKIE[ $cookie_name ] ) );
+
+        if ( ! headers_sent() ) {
+            $is_secure = function_exists( 'is_ssl' ) ? is_ssl() : false;
+            if ( defined( 'PHP_VERSION_ID' ) && PHP_VERSION_ID >= 70300 ) {
+                setcookie( $cookie_name, '', array(
+                    'expires'  => time() - 3600,
+                    'path'     => '/',
+                    'secure'   => $is_secure,
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ) );
+            } else {
+                setcookie( $cookie_name, '', time() - 3600, '/; samesite=Lax', '', $is_secure, true );
+            }
+        }
+
+        unset( $_COOKIE[ $cookie_name ] );
+    }
+
+
+    function ready_to_go_reservation($itemnumber, $payer_email = "", $params = array(), $submission_record = null)
     {
 
         global $wpdb;
 
-        $myrows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM ".$wpdb->prefix.$this->table_messages." WHERE id=%d", $itemnumber ) );
+        if ( is_object( $submission_record ) )
+        {
+            $record = $submission_record;
+        }
+        else
+        {
+            $myrows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM ".$wpdb->prefix.$this->table_messages." WHERE id=%d", $itemnumber ) );
+            if ( empty( $myrows ) )
+                return;
+            $record = $myrows[0];
+        }
 
-        $mycalendarrows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM '.$wpdb->prefix.$this->table_items.' WHERE `id`=%d', $myrows[0]->formid ) );
+        $mycalendarrows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM '.$wpdb->prefix.$this->table_items.' WHERE `id`=%d', $record->formid ) );
 
-        $this->item = $myrows[0]->formid;
+        $this->item = $record->formid;
 
-        $buffer_A = $myrows[0]->data;
+        $buffer_A = $record->data;
         $buffer = $buffer_A;
 
         if ('true' == $this->get_option('fp_inc_additional_info', CP_CFEMAIL_DEFAULT_fp_inc_additional_info))
         {
             $buffer .="ADDITIONAL INFORMATION\n"
                   ."*********************************\n"
-                  ."IP: ".$myrows[0]->ipaddr."\n"
+                  ."IP: ".$record->ipaddr."\n"
                   ."Server Time:  ".date("Y-m-d H:i:s")."\n";
         }
 
@@ -1553,8 +1681,9 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             $subject = str_replace('<'.'%'.$item.'%'.'>',(is_array($value)?(implode(", ",$value)):($value)),$subject);
         }
 
-        $message = str_replace('<'.'%itemnumber%'.'>',$itemnumber,$message);
-        $subject = str_replace('<'.'%itemnumber%'.'>',$itemnumber,$subject);
+        $display_itemnumber = ( intval($itemnumber) > 0 ) ? $itemnumber : '';
+        $message = str_replace('<'.'%itemnumber%'.'>',$display_itemnumber,$message);
+        $subject = str_replace('<'.'%itemnumber%'.'>',$display_itemnumber,$subject);
 
         for ($i=0;$i<500;$i++)
         {
@@ -1566,7 +1695,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         $to = explode(",",$this->get_option('fp_destination_emails', (defined('CP_CFEMAIL_DEFAULT_fp_destination_emails') ? CP_CFEMAIL_DEFAULT_fp_destination_emails : '') ));
         if ('html' == $this->get_option('fp_emailformat', CP_CFEMAIL_DEFAULT_email_format)) $content_type = "Content-Type: text/html; charset=utf-8\n"; else $content_type = "Content-Type: text/plain; charset=utf-8\n";
 
-        $replyto = $myrows[0]->notifyto;
+        $replyto = $record->notifyto;
         if ($this->get_option('fp_emailfrommethod', "fixed") == "customer")
             $from_1 = $replyto;
         else
@@ -1594,7 +1723,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         // 2- Send copy to user
         //---------------------------
         $to = trim((string) $this->get_option('cu_user_email_field', CP_CFEMAIL_DEFAULT_cu_user_email_field));
-        $user_email = trim((string) $myrows[0]->notifyto);
+        $user_email = trim((string) $record->notifyto);
         if ($to !== '')
             $_POST[$to] = $user_email;
         if (($user_email != '' || $payer_email != '') && 'true' == $this->get_option('cu_enable_copy_to_user', CP_CFEMAIL_DEFAULT_cu_enable_copy_to_user))
@@ -2333,18 +2462,18 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             <h2>Email Deliverability Diagnostic</h2>
             <p class="description">This tool checks if your server is properly configured to ensure contact form emails reach your inbox.</p>
             
-            <table class="wp-list-table widefat fixed striped posts" style="margin-top: 20px;">
+            <table class="wp-list-table widefat fixed striped posts cfte-diag-table">
                 <thead>
                     <tr>
-                        <th style="width: 20%;">&nbsp;&nbsp;Test</th>
-                        <th style="width: 15%;">&nbsp;&nbsp;Status</th>
+                        <th class="cfte-diag-col-test">&nbsp;&nbsp;Test</th>
+                        <th class="cfte-diag-col-status">&nbsp;&nbsp;Status</th>
                         <th>&nbsp;&nbsp;Details & Recommendations</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ( $diagnostics as $key => $data ) : 
                         // Determine styling based on severity/status
-                        $status_color = ($data['status'] === 'PASS') ? '#46b450' : (($data['severity'] === 'critical') ? '#dc3232' : '#ffb900');
+                        $status_class = ($data['status'] === 'PASS') ? 'cfte-diag-status--pass' : (($data['severity'] === 'critical') ? 'cfte-diag-status--critical' : 'cfte-diag-status--warn');
                         $icon = ($data['status'] === 'PASS') ? 'dashicons-yes' : (($data['severity'] === 'critical') ? 'dashicons-dismiss' : 'dashicons-warning');
                     ?>
                         <tr>
@@ -2352,16 +2481,16 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                                 <strong><?php echo esc_html( $data['title'] ); ?></strong>
                             </td>
                             <td>
-                                <span style="color: <?php echo $status_color; ?>; font-weight: 600;">
-                                    <span class="dashicons <?php echo $icon; ?>" style="vertical-align: middle;"></span>
+                                <span class="cfte-diag-status <?php echo esc_attr( $status_class ); ?>">
+                                    <span class="dashicons <?php echo esc_attr( $icon ); ?>"></span>
                                     <?php echo esc_html( $data['status'] ); ?>
                                 </span>
                             </td>
                             <td>
-                                <p style="margin: 0; font-weight: 500;"><?php echo esc_html( $data['message'] ); ?></p>
+                                <p class="cfte-diag-msg"><?php echo esc_html( $data['message'] ); ?></p>
                                 <?php if ( ! empty( $data['fix'] ) ) : ?>
-                                    <div style="margin-top: 8px; padding: 10px; background: #fff8e5; border-left: 4px solid #ffb900;">
-                                        <strong><span class="dashicons dashicons-lightbulb" style="font-size: 18px;"></span> Next Step:</strong> 
+                                    <div class="cfte-diag-fix">
+                                        <strong><span class="dashicons dashicons-lightbulb"></span> Next Step:</strong> 
                                         <?php echo esc_html( $data['fix'] ); ?>
                                     </div>
                                 <?php endif; ?>

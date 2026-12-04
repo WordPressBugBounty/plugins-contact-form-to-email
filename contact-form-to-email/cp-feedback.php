@@ -14,6 +14,16 @@ function cfte_feedback_insert_adminScripts($hook) {
     if( 'plugins.php' == $hook  )            
     {
         wp_enqueue_style('wp-jquery-ui-dialog');
+        wp_add_inline_style(
+            'wp-jquery-ui-dialog',
+            '.cfte-fb-wrap{padding:10px;}' .
+            '.abcreasonblock{margin-top:8px;}' .
+            '.cfte-fb-help{margin-left:25px;padding:10px;border:1px dotted gray;color:#660000;}' .
+            '.cfte-fb-indent{margin-left:25px;}' .
+            '.cfte-fb-indent--bold{margin-left:25px;font-weight:bold;}' .
+            '.cfte-fb-input{width:100%;}' .
+            '.cfte-fb-anon{margin-top:30px;text-align:right;}'
+        );
         wp_enqueue_script('jquery');
         wp_enqueue_script('jquery-ui-dialog');       
         add_action( 'admin_footer', 'cpcfte_feedback_javascript' );            
@@ -82,28 +92,27 @@ $(window).on('load',function() {
             var urlRedirect = document.querySelector('[data-slug="contact-form-to-email"] .deactivate a').getAttribute('href');
             $ = jQuery.noConflict()
             
-            $('<div title="QUICK FEEDBACK"><div style="padding:10px;">'+
-               '<style type="text/css">.abcreasonblock { margin-top:8px; }</style>'+
+            $('<div title="QUICK FEEDBACK"><div class="cfte-fb-wrap">'+
       		   '<h3><strong>If you have a moment, please let us know why you are deactivating:</strong></h3>'+
                '<form id="cpfeedbackform">'+ 
                
                '<div class="abcreasonblock"><input type="radio" name="abcm_reason" onclick="cpabc_update_reason(this);" value="no-work-email-not-received"> Didn\'t work: Emails not received<br />'+
-                '<div id="abcm_nowork" style="margin-left:25px;display:none;padding:10px;border:1px dotted gray;color:#660000"><strong>We can help!</strong> We offer <strong>free support</strong> for this plugin with <strong>timely answers</strong> and <strong>solution for almost 100% of cases</strong>. <a href="https://form2email.dwbooster.com/contact-us?priority-support=yes"><strong>Send a message to support</strong></a> and we will be happy to help.</div></div>'+
+                '<div id="abcm_nowork" class="cfte-fb-help" style="display:none;"><strong>We can help!</strong> We offer <strong>free support</strong> for this plugin with <strong>timely answers</strong> and <strong>solution for almost 100% of cases</strong>. <a href="https://form2email.dwbooster.com/contact-us?priority-support=yes"><strong>Send a message to support</strong></a> and we will be happy to help.</div></div>'+
                
                '<div class="abcreasonblock"><input type="radio" name="abcm_reason" onclick="cpabc_update_reason(this);" value="no-work-form-not-displayed"> Didn\'t work: Form not displayed<br />'+
-               '<div id="abcm_nowork2" style="margin-left:25px;display:none;padding:10px;border:1px dotted gray;color:#660000"><strong>We can help!</strong> We offer <strong>free support</strong> for this plugin with <strong>timely answers</strong> and <strong>solution for almost 100% of cases</strong>. <a href="https://form2email.dwbooster.com/contact-us?priority-support=yes"><strong>Send a message to support</strong></a> and we will be happy to help.</div></div>'+ 
+               '<div id="abcm_nowork2" class="cfte-fb-help" style="display:none;"><strong>We can help!</strong> We offer <strong>free support</strong> for this plugin with <strong>timely answers</strong> and <strong>solution for almost 100% of cases</strong>. <a href="https://form2email.dwbooster.com/contact-us?priority-support=yes"><strong>Send a message to support</strong></a> and we will be happy to help.</div></div>'+ 
                 
                '<div class="abcreasonblock"><input type="radio" name="abcm_reason" onclick="cpabc_update_reason(this);" value="-"> I don\'t like to share this information with you<br /></div>'+
                
                '<div class="abcreasonblock"><input type="radio" name="abcm_reason" onclick="cpabc_update_reason(this);" value="temporary-deactivation"> It\'s a temporary deactivation. I\'m just debugging an issue.<br /></div>'+
                
                '<div class="abcreasonblock"><input type="radio" name="abcm_reason" onclick="cpabc_update_reason(this);" value="better-plugin"> I found a better plugin<br />'+
-               '<div id="abcm_otherplugin" style="margin-left:25px;display:none;"><input type="text" name="abcm_otherpinfo" placeholder="What\'s the plugin name?" style="width:100%"></div></div>'+
+               '<div id="abcm_otherplugin" class="cfte-fb-indent" style="display:none;"><input type="text" name="abcm_otherpinfo" placeholder="What\'s the plugin name?" class="cfte-fb-input"></div></div>'+
                
                '<div class="abcreasonblock"><input type="radio" name="abcm_reason" onclick="cpabc_update_reason(this);" value="other"> Other<br />'+
-               '<div id="abcm_other" style="margin-left:25px;display:none;font-weight:bold;">Kindly tell us the reason so we can improve.<br /><input type="text" name="abcm_otherinfo" style="width:100%"></div></div>'+
+               '<div id="abcm_other" class="cfte-fb-indent--bold" style="display:none;">Kindly tell us the reason so we can improve.<br /><input type="text" name="abcm_otherinfo" class="cfte-fb-input"></div></div>'+
             
-               '<div id="abcnofeedback" style="display:none;margin-top:30px;text-align:right"><input type="checkbox" name="cpabcanonymous" value="yes"> Anonymous feedback</div>'+
+               '<div id="abcnofeedback" class="cfte-fb-anon" style="display:none;"><input type="checkbox" name="cpabcanonymous" value="yes"> Anonymous feedback</div>'+
                
                '</form>'+               
       		   '</div></div>'
