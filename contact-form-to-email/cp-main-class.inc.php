@@ -2274,7 +2274,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
      * @param string|null $test_email Optional. If provided, attempts to send a test email.
      * @return array Diagnostic report with status, severity, and actionable advice.
      */
-    protected function diagnose_email_health( $from_email, $test_email = null ) {
+    public function diagnose_email_health( $from_email, $test_email = null ) {
         $report   = [];
         $site_url = get_site_url();
         $host     = parse_url( $site_url, PHP_URL_HOST );
@@ -2578,10 +2578,80 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     
 
     /**
+     * Send a direct plain-text email reply to a submission and log it in cftemail_messages.
+     * Shared by the Messages AJAX reply handler and the WordPress Abilities API.
+     *
+     * @param int    $message_id Submission ID (optional, 0 to skip DB logging).
+     * @param string $to_email   Recipient email address.
+     * @param string $subject    Email subject line.
+     * @param string $reply_body Plain-text reply body.
+     * @return true|WP_Error
+     */
+    public function send_message_reply( $message_id, $to_email, $subject, $reply_body ) {
+        global $wpdb;
+
+        $message_id = intval( $message_id );
+        $to_email   = sanitize_email( trim( (string) $to_email ) );
+        $subject    = sanitize_text_field( (string) $subject );
+        $reply_body = sanitize_textarea_field( (string) $reply_body );
+
+        if ( ! is_email( $to_email ) ) {
+            return new WP_Error( 'cfte_invalid_email', __( 'Invalid recipient email address.', 'contact-form-to-email' ), array( 'status' => 400 ) );
+        }
+        if ( empty( $subject ) || empty( $reply_body ) ) {
+            return new WP_Error( 'cfte_empty_reply', __( 'Subject and message body are required.', 'contact-form-to-email' ), array( 'status' => 400 ) );
+        }
+
+        // Retrieve the form's configured 'From' email if available
+        $from_email = get_option( 'admin_email' );
+        $msg_row    = null;
+        if ( $message_id > 0 ) {
+            $msg_row = $wpdb->get_row(
+                $wpdb->prepare(
+                    "SELECT * FROM {$wpdb->prefix}{$this->table_messages} WHERE id = %d",
+                    $message_id
+                )
+            );
+            if ( $msg_row && $msg_row->formid ) {
+                $this->item      = intval( $msg_row->formid );
+                $configured_from = trim( (string) $this->get_option( 'fp_from_email', '' ) );
+                if ( is_email( $configured_from ) ) {
+                    $from_email = $configured_from;
+                }
+            }
+        }
+
+        $site_name = get_bloginfo( 'name' );
+        $headers   = array(
+            'Content-Type: text/plain; charset=UTF-8',
+            'From: "' . $site_name . '" <' . $from_email . '>',
+        );
+
+        $sent = wp_mail( $to_email, $subject, $reply_body, $headers );
+        if ( ! $sent ) {
+            return new WP_Error( 'cfte_mail_failed', __( 'wp_mail() failed to send the email. Please check your SMTP settings.', 'contact-form-to-email' ), array( 'status' => 500 ) );
+        }
+
+        // Append reply log to the message record so it is visible in the Messages list
+        if ( ! empty( $msg_row ) ) {
+            $updated_data = $msg_row->data . "\n--- Replied on " . current_time( 'Y-m-d H:i' ) . " ---\n" . $reply_body . "\n";
+            $wpdb->update(
+                $wpdb->prefix . $this->table_messages,
+                array( 'data' => $updated_data ),
+                array( 'id' => $message_id ),
+                array( '%s' ),
+                array( '%d' )
+            );
+        }
+
+        return true;
+    }
+
+
+    /**
      * AJAX Handler: Send Email Reply & Log it in the Database
      */
     function handle_send_reply_ajax() {
-        global $wpdb;
         check_ajax_referer('cfte_reply_nonce', 'nonce');
 
         if (!current_user_can('edit_pages')) {
@@ -2593,49 +2663,9 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         $subject    = isset($_POST['subject']) ? sanitize_text_field(wp_unslash($_POST['subject'])) : '';
         $reply_body = isset($_POST['reply_body']) ? sanitize_textarea_field(wp_unslash($_POST['reply_body'])) : '';
 
-        if (!is_email($to_email)) {
-            wp_send_json_error('Invalid recipient email address.');
-        }
-        if (empty($subject) || empty($reply_body)) {
-            wp_send_json_error('Subject and message body are required.');
-        }
-
-        // Retrieve the form's configured 'From' email if available
-        $from_email = get_option('admin_email');
-        if ($message_id > 0) {
-            $msg_row = $wpdb->get_row($wpdb->prepare(
-                "SELECT * FROM {$wpdb->prefix}{$this->table_messages} WHERE id = %d",
-                $message_id
-            ));
-            if ($msg_row && $msg_row->formid) {
-                $this->item = intval($msg_row->formid);
-                $configured_from = trim($this->get_option('fp_from_email', ''));
-                if (is_email($configured_from)) {
-                    $from_email = $configured_from;
-                }
-            }
-        }
-
-        $site_name = get_bloginfo('name');
-        $headers = array(
-            'Content-Type: text/plain; charset=UTF-8',
-            'From: "' . $site_name . '" <' . $from_email . '>',
-        );
-
-        $sent = wp_mail($to_email, $subject, $reply_body, $headers);
-
-        if (!$sent) {
-            wp_send_json_error('wp_mail() failed to send the email. Please check your SMTP settings.');
-        }
-
-        // Append reply log to the message record so you can see it in the list
-        if (!empty($msg_row)) {
-            $updated_data = $msg_row->data . "\n--- Replied on " . current_time('Y-m-d H:i') . " ---\n" . $reply_body . "\n";
-            $wpdb->update(
-                $wpdb->prefix . $this->table_messages,
-                array('data' => $updated_data),
-                array('id' => $message_id)
-            );
+        $result = $this->send_message_reply( $message_id, $to_email, $subject, $reply_body );
+        if ( is_wp_error( $result ) ) {
+            wp_send_json_error( $result->get_error_message() );
         }
 
         wp_send_json_success('Reply sent successfully!');

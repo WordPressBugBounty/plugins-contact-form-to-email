@@ -170,6 +170,23 @@ else if (isset($_POST["cp_cfte_privacy_action"]))
         }
     }
 }
+else if (isset($_POST["cp_cfte_abilities_action"]))
+{
+    $cfte_active_tab = 'tools';
+    if ( ! current_user_can( 'manage_options' ) ) {
+        $error_message = __( 'You do not have sufficient permissions to modify AI & MCP integration settings.', 'contact-form-to-email' );
+    } else {
+        $abilities_nonce_post = isset($_POST['cfte_abilities_nonce']) ? sanitize_text_field(wp_unslash($_POST['cfte_abilities_nonce'])) : '';
+        if ( ! wp_verify_nonce( $abilities_nonce_post, 'cfte_update_abilities_settings' ) ) {
+            echo 'Error: Form cannot be authenticated (nonce failed). Please contact our <a href="https://form2email.dwbooster.com/contact-us">support service</a> for verification and solution. Thank you.';
+            return;
+        }
+        if ( class_exists( 'CP_ContactFormToEmail_Abilities' ) ) {
+            CP_ContactFormToEmail_Abilities::save_settings( $_POST );
+            $message = __( 'AI & MCP integration settings updated.', 'contact-form-to-email' );
+        }
+    }
+}
 
 if (isset($_GET["confirm"]))
     $message = __('Settings updated', 'contact-form-to-email');
@@ -177,6 +194,7 @@ if (isset($_GET["confirm"]))
 $nonce           = wp_create_nonce( 'cfte_update_actions_plist' );
 $quickstart_nonce = wp_create_nonce( 'cfte_quickstart_nonce' );
 $privacy_nonce    = wp_create_nonce( 'cfte_update_privacy_settings' );
+$abilities_nonce  = wp_create_nonce( 'cfte_update_abilities_settings' );
 $myrows          = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items );
 $first_form_id   = ! empty( $myrows ) ? intval( $myrows[0]->id ) : 1;
 
@@ -786,6 +804,151 @@ function cfteDismissQuickstart() {
                     document.forms.cfte_privacy_settings_form.submit();
                 }
                 </script>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <?php
+        $abilities_settings = class_exists( 'CP_ContactFormToEmail_Abilities' )
+            ? CP_ContactFormToEmail_Abilities::get_settings()
+            : array( 'mcp_mode' => 'readonly', 'allow_pii_messages' => false, 'show_in_rest' => true );
+        $abilities_env = class_exists( 'CP_ContactFormToEmail_Abilities' )
+            ? CP_ContactFormToEmail_Abilities::get_environment_status()
+            : array( 'abilities_api_active' => false, 'mcp_adapter_active' => false, 'mcp_endpoint' => '', 'rest_endpoint' => '' );
+        $abilities_catalog = class_exists( 'CP_ContactFormToEmail_Abilities' )
+            ? CP_ContactFormToEmail_Abilities::get_abilities_catalog()
+            : array();
+        ?>
+
+        <!-- AI & MCP Integration (WordPress Abilities API) Card -->
+        <div id="metabox_abilities_mcp" class="cfte-card">
+            <div class="cfte-card-header">
+                <div>
+                    <h3 style="margin:0;font-size:16px;font-weight:700;">🤖 <?php esc_html_e('AI & MCP Integration (WordPress Abilities API)', 'contact-form-to-email'); ?></h3>
+                    <p class="cfte-card-desc"><?php esc_html_e('Expose Contact Form to Email tools to WordPress 6.9+ Abilities API and the official WordPress MCP Adapter. Strictly limited to site administrators (manage_options).', 'contact-form-to-email'); ?></p>
+                </div>
+                <div class="cfte-inline-row">
+                    <span class="cfte-badge" style="<?php echo $abilities_env['abilities_api_active'] ? 'background:#dcfce7;color:#166534;' : 'background:#fef3c7;color:#92400e;'; ?>">
+                        <?php echo $abilities_env['abilities_api_active'] ? '✅ ' . esc_html__('Abilities API Active', 'contact-form-to-email') : 'ℹ️ ' . esc_html__('Requires WP 6.9+', 'contact-form-to-email'); ?>
+                    </span>
+                    <span class="cfte-badge" style="<?php echo $abilities_env['mcp_adapter_active'] ? 'background:#dcfce7;color:#166534;' : 'background:#f1f5f9;color:#475569;'; ?>">
+                        <?php echo $abilities_env['mcp_adapter_active'] ? '✅ ' . esc_html__('MCP Adapter Detected', 'contact-form-to-email') : '🔌 ' . esc_html__('MCP Adapter Optional', 'contact-form-to-email'); ?>
+                    </span>
+                </div>
+            </div>
+            <div class="cfte-card-body">
+                <?php if ( ! $can_manage_privacy ) : ?>
+                    <div class="cfte-alert cfte-alert-info" style="margin:0;">
+                        <span>ℹ️</span>
+                        <div><?php esc_html_e('Only site administrators (manage_options capability) can configure AI & MCP integration settings or execute plugin abilities.', 'contact-form-to-email'); ?></div>
+                    </div>
+                <?php else : ?>
+                <form name="cfte_abilities_settings_form" action="" method="post">
+                    <input type="hidden" name="cfte_abilities_nonce" value="<?php echo esc_attr( $abilities_nonce ); ?>" />
+                    <input type="hidden" name="cp_cfte_abilities_action" value="save" />
+
+                    <div class="cfte-grid-3">
+                        <div class="cfte-field">
+                            <label for="cfte_abilities_mcp_mode"><?php esc_html_e('MCP & Client Exposure Mode:', 'contact-form-to-email'); ?></label>
+                            <select id="cfte_abilities_mcp_mode" name="cfte_abilities_mcp_mode">
+                                <option value="readonly" <?php selected( $abilities_settings['mcp_mode'], 'readonly' ); ?>><?php esc_html_e('Read-Only (Recommended — forms, stats & diagnostics)', 'contact-form-to-email'); ?></option>
+                                <option value="full" <?php selected( $abilities_settings['mcp_mode'], 'full' ); ?>><?php esc_html_e('Full Access (Read + Write & Cleanup tools)', 'contact-form-to-email'); ?></option>
+                                <option value="disabled" <?php selected( $abilities_settings['mcp_mode'], 'disabled' ); ?>><?php esc_html_e('Disabled (Internal PHP / WP-CLI only)', 'contact-form-to-email'); ?></option>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e('Controls which abilities are publicly discoverable through the WordPress MCP Adapter default server.', 'contact-form-to-email'); ?></span>
+                        </div>
+
+                        <div class="cfte-field">
+                            <label for="cfte_abilities_allow_pii"><?php esc_html_e('Submission PII Access (Messages & Replies):', 'contact-form-to-email'); ?></label>
+                            <select id="cfte_abilities_allow_pii" name="cfte_abilities_allow_pii">
+                                <option value="0" <?php selected( $abilities_settings['allow_pii_messages'], false ); ?>><?php esc_html_e('Blocked (default — protects visitor message PII)', 'contact-form-to-email'); ?></option>
+                                <option value="1" <?php selected( $abilities_settings['allow_pii_messages'], true ); ?>><?php esc_html_e('Allowed for authenticated administrators (list & reply)', 'contact-form-to-email'); ?></option>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e('Keep blocked if you want AI assistants to inspect forms, stats, and email health without reading visitor messages.', 'contact-form-to-email'); ?></span>
+                        </div>
+
+                        <div class="cfte-field">
+                            <label for="cfte_abilities_show_in_rest"><?php esc_html_e('WordPress Abilities REST API:', 'contact-form-to-email'); ?></label>
+                            <select id="cfte_abilities_show_in_rest" name="cfte_abilities_show_in_rest">
+                                <option value="1" <?php selected( $abilities_settings['show_in_rest'], true ); ?>><?php esc_html_e('Expose active abilities via REST API (default)', 'contact-form-to-email'); ?></option>
+                                <option value="0" <?php selected( $abilities_settings['show_in_rest'], false ); ?>><?php esc_html_e('MCP only — hide from /wp-abilities/v1/ REST routes', 'contact-form-to-email'); ?></option>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e('Sets show_in_rest on exposed abilities for WordPress 6.9, 7.0, and 7.1+ REST compatibility.', 'contact-form-to-email'); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="cfte-subbox" style="margin-top:16px;padding:12px 16px;">
+                        <div class="cfte-grid-2" style="gap:12px;">
+                            <div>
+                                <div style="font-size:12px;font-weight:700;color:var(--cfte-text);margin-bottom:4px;"><?php esc_html_e('MCP Adapter Default Server Endpoint:', 'contact-form-to-email'); ?></div>
+                                <div class="cfte-shortcode-pill" style="max-width:100%;">
+                                    <span style="overflow:hidden;text-overflow:ellipsis;"><?php echo esc_html( $abilities_env['mcp_endpoint'] ); ?></span>
+                                    <button type="button" class="cfte-mini-btn" onclick="cfte_copy_shortcode('<?php echo esc_js( $abilities_env['mcp_endpoint'] ); ?>', this);"><?php esc_html_e('Copy', 'contact-form-to-email'); ?></button>
+                                </div>
+                            </div>
+                            <div>
+                                <div style="font-size:12px;font-weight:700;color:var(--cfte-text);margin-bottom:4px;"><?php esc_html_e('WordPress Abilities REST Endpoint:', 'contact-form-to-email'); ?></div>
+                                <div class="cfte-shortcode-pill" style="max-width:100%;">
+                                    <span style="overflow:hidden;text-overflow:ellipsis;"><?php echo esc_html( $abilities_env['rest_endpoint'] ); ?></span>
+                                    <button type="button" class="cfte-mini-btn" onclick="cfte_copy_shortcode('<?php echo esc_js( $abilities_env['rest_endpoint'] ); ?>', this);"><?php esc_html_e('Copy', 'contact-form-to-email'); ?></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cfte-inline-row" style="justify-content:space-between;margin-top:16px;">
+                        <span class="cfte-help"><?php esc_html_e('All 12 abilities enforce WordPress Application Password / cookie authentication and require manage_options.', 'contact-form-to-email'); ?></span>
+                        <button type="submit" class="cfte-btn cfte-btn-primary">
+                            💾 <?php esc_html_e('Save AI & MCP Settings', 'contact-form-to-email'); ?>
+                        </button>
+                    </div>
+                </form>
+
+                <?php if ( ! empty( $abilities_catalog ) ) : ?>
+                <details style="margin-top:16px;">
+                    <summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--cfte-primary);">
+                        <?php echo sprintf( esc_html__( 'View Registered Abilities & Live Exposure Status (%d)', 'contact-form-to-email' ), count( $abilities_catalog ) ); ?>
+                    </summary>
+                    <div class="cfte-table-wrap" style="margin-top:10px;border:1px solid var(--cfte-border);border-radius:8px;">
+                        <table class="cfte-table">
+                            <thead>
+                                <tr>
+                                    <th><?php esc_html_e('Ability Name', 'contact-form-to-email'); ?></th>
+                                    <th><?php esc_html_e('Type', 'contact-form-to-email'); ?></th>
+                                    <th><?php esc_html_e('Access', 'contact-form-to-email'); ?></th>
+                                    <th><?php esc_html_e('MCP Status', 'contact-form-to-email'); ?></th>
+                                    <th><?php esc_html_e('Description', 'contact-form-to-email'); ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ( $abilities_catalog as $ab ) :
+                                $ab_exposed = CP_ContactFormToEmail_Abilities::is_ability_exposed( $ab['tier'], ! empty( $ab['pii'] ), $abilities_settings );
+                                $access_lbl = ! empty( $ab['destructive'] )
+                                    ? __( 'Destructive', 'contact-form-to-email' )
+                                    : ( $ab['tier'] === 'write' ? __( 'Write', 'contact-form-to-email' ) : __( 'Read-Only', 'contact-form-to-email' ) );
+                                $access_style = ! empty( $ab['destructive'] )
+                                    ? 'background:#fee2e2;color:#991b1b;'
+                                    : ( $ab['tier'] === 'write' ? 'background:#fef3c7;color:#92400e;' : 'background:#e0f2fe;color:#075985;' );
+                            ?>
+                                <tr>
+                                    <td><code><?php echo esc_html( $ab['name'] ); ?></code><?php if ( ! empty( $ab['pii'] ) ) : ?> <span class="cfte-badge" style="background:#f3e8ff;color:#6b21a8;font-size:10.5px;">PII</span><?php endif; ?></td>
+                                    <td><?php echo esc_html( ucfirst( $ab['mcp_type'] ) ); ?></td>
+                                    <td><span class="cfte-badge" style="<?php echo esc_attr( $access_style ); ?>font-size:11px;"><?php echo esc_html( $access_lbl ); ?></span></td>
+                                    <td>
+                                        <?php if ( $ab_exposed ) : ?>
+                                            <span style="color:#166534;font-weight:600;font-size:12px;">● <?php esc_html_e('Exposed', 'contact-form-to-email'); ?></span>
+                                        <?php else : ?>
+                                            <span style="color:#64748b;font-size:12px;">○ <?php esc_html_e('Private', 'contact-form-to-email'); ?></span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td style="font-size:12.5px;color:var(--cfte-text-muted);"><?php echo esc_html( $ab['summary'] ); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+                <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>

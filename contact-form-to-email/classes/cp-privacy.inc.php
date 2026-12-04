@@ -356,6 +356,16 @@ class CP_ContactFormToEmail_Privacy {
                 . '</p>';
         }
 
+        // 6. WordPress Abilities API / MCP Adapter PII access disclosure
+        if ( class_exists( 'CP_ContactFormToEmail_Abilities' ) ) {
+            $abilities_settings = CP_ContactFormToEmail_Abilities::get_settings();
+            if ( $abilities_settings['mcp_mode'] !== 'disabled' && ! empty( $abilities_settings['allow_pii_messages'] ) ) {
+                $paragraphs[] = '<p>'
+                    . esc_html__( 'Authenticated site administrators may also access or respond to stored contact form submissions through authorized WordPress Abilities API / Model Context Protocol (MCP) assistant tools connected to this website.', 'contact-form-to-email' )
+                    . '</p>';
+            }
+        }
+
         return implode( "\n\n", $paragraphs );
     }
 

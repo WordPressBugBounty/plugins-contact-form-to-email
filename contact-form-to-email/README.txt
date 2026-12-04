@@ -4,11 +4,11 @@ Donate link: https://form2email.dwbooster.com/download
 Tags: contact form,contact,email,contact form database,ai
 Requires at least: 3.0.5
 Tested up to: 7.1
-Stable tag: 1.3.79
+Stable tag: 1.3.80
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Contact form with visual form builder, database storage, CSV/Excel export, GDPR privacy tools, and optional AI-assisted replies.
+Contact form with visual builder, database & CSV export, GDPR privacy tools, AI replies, and WordPress Abilities API / MCP integration.
 
 == Description ==
 
@@ -18,6 +18,7 @@ Contact Form to Email features:
 	► Direct email reply with optional free AI assistant (no API key required)
 	► Saves messages into database (or Email-Only / Zero-Storage mode)
 	► Built-in GDPR & WordPress Privacy tools (Export, Erase, Retention, IP Anonymization)
+	► WordPress Abilities API & MCP Adapter integration for AI agents (WP 6.9+)
 	► Export to Excel / CSV
 	► Printable list of messages
 	► Visual drag and drop form builder	
@@ -38,6 +39,7 @@ Contact Form to Email features:
 * **GDPR & WordPress Privacy Compliance:** Full integration with WordPress core privacy tools—including dynamic **Privacy Policy Guide** text (`Settings > Privacy > Policy Guide`), paginated **Personal Data Exporter** (`Tools > Export Personal Data`), and **Personal Data Eraser** (`Tools > Erase Personal Data`) supporting both permanent deletion and anonymization (preserving aggregate report counts).
 * **Data Retention, IP Anonymization & Zero-Storage Mode:** Configure automatic daily WP-Cron retention cleanup (30, 90, 180, 365 days, or custom 1–3650 days, plus on-demand cleanup), anonymize IP addresses with WordPress core's `wp_privacy_anonymize_ip()`, disable referrer URL storage for stricter data minimization, or enable **Email-Only / Zero-Storage mode** to deliver submissions by email without writing personal data to the database.
 * **Privacy-Friendly Cookies:** Contact forms do not set tracking or advertising cookies. When the optional visual Classic Captcha is enabled, only a single strictly necessary functional cookie (`rand_code`) is set with a 30-minute lifetime (`HttpOnly`, `SameSite=Lax`, and `Secure` over HTTPS) and immediately expired upon submission.
+* **WordPress Abilities API & MCP Adapter Integration (WP 6.9+):** Registers 12 typed abilities under the `contact-form-to-email` category compatible with WordPress core's Abilities API and the official WordPress MCP Adapter default server (`/wp-json/mcp/mcp-adapter-default-server`). Includes an admin settings panel under **Settings & Tools > AI & MCP Integration** with Read-Only (default), Full Access, and Disabled modes, strict `manage_options` capability enforcement, and an opt-in Submission PII Access gate.
 * **Direct Email Reply with Optional AI Assistant:** Reply to bookings and contact messages directly from the WordPress admin messages list. Includes an optional, opt-in free AI assistant to automatically draft polite, context-aware responses in seconds—with **no API key or external account required**.
 * **Email delivery / notifications:** The contact form data is sent by email to one or more email addresses. It also supports configuring auto-replies to the user who filled out the contact form.
 * **Form data saved into the database:** Avoid losing submissions and keep a complete record of received contact form messages.
@@ -52,6 +54,16 @@ Contact Form to Email features:
 * **Multi-language support:** The contact form builder allows you to enter field labels and validations in any language, with full support for special characters.
 * **Classic and AJAX submission:** After clicking the submit button, the user can be redirected to a "Thank You" page, or a "Thank You" message can be displayed on the same form page without refreshing it. This can be configured in the settings.
 * **Enable/Disable notifications:** Both email notifications to administrators and email confirmations to users can be optionally enabled or disabled from the settings area.
+
+= WordPress Abilities API & MCP Adapter Integration =
+
+On WordPress 6.9 and later, Contact Form to Email automatically registers the `contact-form-to-email` ability category and 12 typed abilities (with JSON Schema input/output definitions and Read-Only / Write / Destructive annotations) that work natively with the official **WordPress MCP Adapter** (`wordpress/mcp-adapter`) and the WordPress Abilities REST API (`/wp-json/wp-abilities/v1/abilities`):
+
+* **Read-Only Abilities (exposed by default in Read-Only mode):** `site-overview` (MCP Resource `cfte://overview`), `list-forms`, `get-form`, `get-stats`, `get-privacy-settings`, and `diagnose-email` (checks SMTP, domain alignment, and SPF/DMARC/MX DNS records).
+* **PII-Gated Abilities (blocked by default until admin opt-in):** `list-messages` (search & paginate submissions) and `reply-to-message` (send and log email replies — also requires Full Access mode).
+* **Write & Destructive Abilities (hidden in Read-Only mode; available in Full Access mode):** `create-form`, `create-form-draft-page` (creates a Draft page only for human review before publishing), `delete-message`, and `run-retention-cleanup`.
+
+Configure exposure modes (**Read-Only**, **Full Access**, or **Disabled**), toggle **Submission PII Access**, toggle REST exposure, copy endpoint URLs, and inspect live exposure status for all 12 abilities under **Contact Form to Email > Settings & Tools > AI & MCP Integration**. All abilities strictly require the `manage_options` capability and gracefully do nothing on WordPress versions prior to 6.9.
 
 = External Services =
 
@@ -159,6 +171,14 @@ A: Use WordPress's built-in privacy screens under **Tools > Export Personal Data
 = Q: Do I need an API key or paid account to use the AI Reply Assistant? =
 
 A: No. The AI Reply Assistant in the messages list is disabled by default (opt-in). When enabled by an administrator, it works out of the box using a free, keyless AI service (`text.pollinations.ai`) without requiring an API key or external account.
+
+= Q: How does the WordPress Abilities API & MCP Adapter integration work? =
+
+A: On WordPress 6.9+, Contact Form to Email registers 12 typed abilities under the `contact-form-to-email` category for use with WordPress core's Abilities API and the official WordPress MCP Adapter default server (`/wp-json/mcp/mcp-adapter-default-server`). By default, MCP exposure is set to **Read-Only** so authenticated administrators can inspect forms, aggregate statistics, GDPR settings, and email deliverability diagnostics without allowing write or destructive actions. You can switch between **Read-Only**, **Full Access**, and **Disabled** under **Contact Form to Email > Settings & Tools > AI & MCP Integration**.
+
+= Q: Are visitor messages and permissions protected when using MCP / AI agents? =
+
+A: Yes. Every ability in the free version strictly requires the `manage_options` administrator capability, and raw visitor message abilities (`list-messages` and `reply-to-message`) are **blocked by default** behind a separate **Submission PII Access** toggle. When enabled, the WordPress **Privacy Policy Guide** automatically includes a disclosure note. Additionally, page creation via `create-form-draft-page` always saves pages as **Drafts** so an administrator reviews them before publishing.
 
 = Q: How can I add specific fields into the email message? =
 
@@ -399,6 +419,12 @@ In other versions of the plugin, the following fields are also available: Numeri
 8. Elementor integration
 
 == Changelog ==
+
+= 1.3.80 =
+* Added WordPress Abilities API (WP 6.9+) & official WordPress MCP Adapter integration via `classes/cp-abilities.inc.php`, registering the `contact-form-to-email` category and 12 typed abilities (`site-overview` resource, `list-forms`, `get-form`, `list-messages`, `get-stats`, `get-privacy-settings`, `diagnose-email`, `create-form`, `create-form-draft-page`, `reply-to-message`, `delete-message`, and `run-retention-cleanup`).
+* Added **AI & MCP Integration** settings card under **Settings & Tools** with live Abilities API / MCP Adapter detection badges, copyable MCP and REST endpoints, 3-tier exposure modes (**Read-Only** default, **Full Access**, **Disabled**), opt-in **Submission PII Access** toggle (off by default), REST API exposure toggle (`show_in_rest` parity for WP 6.9, 7.0, and 7.1+), and a live exposure status table.
+* Enforced strict `manage_options` capability checks on all plugin abilities and added automatic **Privacy Policy Guide** disclosure when MCP Submission PII Access is enabled.
+* Refactored message reply delivery into a shared `send_message_reply()` method and exposed `diagnose_email_health()` publicly for reuse across the admin UI and Abilities API.
 
 = 1.3.79 =
 * Added full WordPress Privacy API integration: dynamic Privacy Policy Guide text, paginated Personal Data Exporter, and Personal Data Eraser (supporting Delete and Anonymize modes).
@@ -1240,6 +1266,9 @@ In other versions of the plugin, the following fields are also available: Numeri
 * Fixed bug with backslashes on submissions
 
 == Upgrade Notice ==
+
+= 1.3.80 =
+Added WordPress 6.9+ Abilities API & MCP Adapter integration (12 typed abilities, Read-Only default, opt-in PII gate, manage_options enforcement) with a new AI & MCP Integration settings card under Settings & Tools.
 
 = 1.3.79 =
 Added full WordPress Privacy & GDPR compliance tools (Policy Guide, Export/Erase Personal Data, auto-retention cleanup, IP anonymization, and Zero-Storage mode), improved cookie handling, and consolidated admin stylesheets.

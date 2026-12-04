@@ -3,7 +3,7 @@
 Plugin Name: Contact Form Email
 Plugin URI: https://form2email.dwbooster.com/download
 Description: Contact form that sends the data to email and also to a database list and CSV file.
-Version: 1.3.79
+Version: 1.3.80
 Author: CodePeople
 Author URI: https://form2email.dwbooster.com
 Text Domain: contact-form-to-email
@@ -13,7 +13,7 @@ License: GPLv2
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 if (!defined('CP_CFEMAIL_AUTH_INCLUDE')) define('CP_CFEMAIL_AUTH_INCLUDE',true);
-if (!defined('CP_CFEMAIL_VERSION')) define('CP_CFEMAIL_VERSION', '1.3.79');
+if (!defined('CP_CFEMAIL_VERSION')) define('CP_CFEMAIL_VERSION', '1.3.80');
 
 define('CP_CFEMAIL_DEFER_SCRIPTS_LOADING', (get_option('CP_CFTE_LOAD_SCRIPTS',"1") == "1"?true:false));
 
@@ -62,9 +62,11 @@ define('CP_CFEMAIL_DEFAULT_cv_text_enter_valid_captcha', 'Please enter a valid c
 include_once dirname( __FILE__ ) . '/classes/cp-base-class.inc.php';
 include_once dirname( __FILE__ ) . '/cp-main-class.inc.php';
 include_once dirname( __FILE__ ) . '/classes/cp-privacy.inc.php';
+include_once dirname( __FILE__ ) . '/classes/cp-abilities.inc.php';
 
 $cp_cfte_plugin = new CP_ContactFormToEmail;
 $cp_cfte_privacy = new CP_ContactFormToEmail_Privacy( $cp_cfte_plugin );
+$cp_cfte_abilities = new CP_ContactFormToEmail_Abilities( $cp_cfte_plugin );
 
 register_activation_hook(__FILE__, array($cp_cfte_plugin,'install') );
 register_deactivation_hook(__FILE__, array('CP_ContactFormToEmail_Privacy', 'unschedule_retention_cron') );
