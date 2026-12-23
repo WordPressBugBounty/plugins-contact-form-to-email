@@ -1034,14 +1034,15 @@
 .cfte-tab-trigger {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 15px;
+    gap: 6px;
+    padding: 9px 12px;
     border-radius: var(--cfte-radius-sm);
     border: none;
     background: transparent;
     color: var(--cfte-text-muted);
     font-size: 13px;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     transition: all 0.15s ease;
 }
@@ -2228,4 +2229,160 @@
 
 .cfte-diag-fix .dashicons {
     font-size: 18px;
+}
+
+.cfte-diag-status--info {
+    color: #2563eb;
+}
+
+/* --------------------------------------------------------------------------
+   17. AI Models Fallback Chain & Reply Modal Engine Selector
+   -------------------------------------------------------------------------- */
+.cfte-ai-chain-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.cfte-ai-slot {
+    background: var(--cfte-bg);
+    border: 1px solid var(--cfte-border);
+    border-radius: var(--cfte-radius-sm);
+    padding: 16px;
+}
+
+.cfte-ai-slot-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--cfte-text);
+    margin-bottom: 4px;
+}
+
+.cfte-ai-slot-desc {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--cfte-text-muted);
+    line-height: 1.45;
+}
+
+.cfte-ai-engine-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    background: #ffffff;
+    border: 1px solid #c7d2fe;
+    border-radius: 6px;
+}
+
+.cfte-ai-engine-bar label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--cfte-text);
+    margin: 0;
+    white-space: nowrap;
+}
+
+.cfte-ai-engine-bar select {
+    flex: 1;
+    min-width: 190px;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+}
+
+.cfte-ai-upgrade-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    background: #ffffff;
+    border: 1px dashed #c7d2fe;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--cfte-text-muted);
+    line-height: 1.45;
+}
+
+.cfte-ai-upgrade-tip a {
+    color: var(--cfte-primary);
+    font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   18. Form Settings Step 7: AI FAQ Assistant Builder Controls
+   -------------------------------------------------------------------------- */
+.cfte-tab-live-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--cfte-success);
+    margin-left: 2px;
+}
+
+.cfte-tab-trigger.ahb-step-active .cfte-tab-live-dot {
+    background: #86efac;
+}
+
+.cfte-qa-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.cfte-qa-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    background: var(--cfte-bg);
+    border: 1px solid var(--cfte-border);
+    border-radius: var(--cfte-radius-sm);
+}
+
+.cfte-qa-inputs {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cfte-qa-remove {
+    padding: 6px 10px;
+    font-size: 16px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.cfte-pages-checklist {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    max-height: 190px;
+    overflow-y: auto;
+    padding: 12px;
+    margin-top: 8px;
+    background: var(--cfte-bg);
+    border: 1px solid var(--cfte-border);
+    border-radius: var(--cfte-radius-sm);
+}
+
+.cfte-pages-check-item {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    color: var(--cfte-text) !important;
+    cursor: pointer;
+    margin: 0 !important;
+}
+
+.cfte-pages-check-item input[type="checkbox"] {
+    margin: 0;
 }

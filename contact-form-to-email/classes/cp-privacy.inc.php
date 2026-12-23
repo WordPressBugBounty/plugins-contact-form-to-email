@@ -351,12 +351,66 @@ class CP_ContactFormToEmail_Privacy {
 
         // 5. Third-party services (AI Reply Assistant)
         if ( $ai_reply_enabled ) {
-            $paragraphs[] = '<p>'
-                . esc_html__( 'If a site administrator chooses to use the optional AI Reply Assistant when responding to your message, your submitted message content and the website name may be sent to an external AI text generation service (text.pollinations.ai) solely to draft a reply.', 'contact-form-to-email' )
-                . '</p>';
+            $ai_engine_settings = class_exists( 'CP_ContactFormToEmail_AI_Engine' )
+                ? CP_ContactFormToEmail_AI_Engine::get_settings()
+                : array( 'reply_engine' => 'pollinations' );
+            $wp_ai_ready = class_exists( 'CP_ContactFormToEmail_AI_Engine' )
+                && CP_ContactFormToEmail_AI_Engine::is_text_generation_supported();
+
+            if ( $wp_ai_ready && $ai_engine_settings['reply_engine'] === 'wp_ai' ) {
+                $ai_env           = CP_ContactFormToEmail_AI_Engine::get_environment_status();
+                $provider_summary = ! empty( $ai_env['configured_names'] )
+                    ? implode( ', ', $ai_env['configured_names'] )
+                    : __( 'the site\'s configured WordPress AI Connector', 'contact-form-to-email' );
+
+                $paragraphs[] = '<p>'
+                    . esc_html(
+                        sprintf(
+                            /* translators: %s: configured AI provider name(s) */
+                            __( 'If a site administrator chooses to use the optional AI Reply Assistant when responding to your message, your submitted message content and the website name may be sent to an AI text generation provider connected via WordPress Settings → Connectors (%s) — or, if manually selected, text.pollinations.ai — solely to draft a reply.', 'contact-form-to-email' ),
+                            $provider_summary
+                        )
+                    )
+                    . '</p>';
+            } else {
+                $paragraphs[] = '<p>'
+                    . esc_html__( 'If a site administrator chooses to use the optional AI Reply Assistant when responding to your message, your submitted message content and the website name may be sent to an external AI text generation service (text.pollinations.ai) solely to draft a reply.', 'contact-form-to-email' )
+                    . '</p>';
+            }
         }
 
-        // 6. WordPress Abilities API / MCP Adapter PII access disclosure
+        // 6. Public AI FAQ Assistant & Site-Wide Floating Chatbot disclosure (WordPress 7.0+)
+        $has_public_ai_chat = (
+            isset( $this->plugin->ai_chat ) &&
+            is_object( $this->plugin->ai_chat ) &&
+            method_exists( $this->plugin->ai_chat, 'has_any_active_chatbot' ) &&
+            $this->plugin->ai_chat->has_any_active_chatbot()
+        );
+        if ( $has_public_ai_chat ) {
+            $ai_env           = class_exists( 'CP_ContactFormToEmail_AI_Engine' )
+                ? CP_ContactFormToEmail_AI_Engine::get_environment_status()
+                : array( 'configured_names' => array() );
+            $provider_summary = ! empty( $ai_env['configured_names'] )
+                ? implode( ', ', $ai_env['configured_names'] )
+                : __( 'the website\'s configured WordPress AI Connector', 'contact-form-to-email' );
+
+            $chat_text = sprintf(
+                /* translators: %s: configured AI provider name(s) */
+                __( 'When you voluntarily use the AI Support Assistant on our website, your typed question and recent conversation context are sent to our configured WordPress AI provider (%s) along with relevant public website information solely to generate an automated answer. Chat sessions do not set tracking cookies and are not stored in our database unless you explicitly choose to send a message to our team via the human handoff form.', 'contact-form-to-email' ),
+                $provider_summary
+            );
+
+            if ( $settings['disable_db_storage'] ) {
+                $chat_text .= ' ' . __( 'When Zero-Storage mode is active, submitted handoff inquiries are delivered directly by email and are not stored in the website database.', 'contact-form-to-email' );
+            } else {
+                $chat_text .= ' ' . __( 'If you submit a human handoff inquiry, the message and any attached chat summary are handled under the same retention, export, and erasure policies as standard contact form submissions.', 'contact-form-to-email' );
+            }
+
+            $paragraphs[] = '<h3>' . esc_html__( 'AI Support Assistant', 'contact-form-to-email' ) . '</h3>';
+            $paragraphs[] = '<p>' . esc_html( $chat_text ) . '</p>';
+        }
+
+        // 7. WordPress Abilities API / MCP Adapter PII access disclosure
         if ( class_exists( 'CP_ContactFormToEmail_Abilities' ) ) {
             $abilities_settings = CP_ContactFormToEmail_Abilities::get_settings();
             if ( $abilities_settings['mcp_mode'] !== 'disabled' && ! empty( $abilities_settings['allow_pii_messages'] ) ) {

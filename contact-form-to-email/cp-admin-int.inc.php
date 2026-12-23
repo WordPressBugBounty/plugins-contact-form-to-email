@@ -30,6 +30,35 @@ if (!defined('CP_CFEMAIL_DEFAULT_fp_destination_emails'))
 $settings_saved = ( 'POST' == $_SERVER['REQUEST_METHOD'] && isset( $_POST[$this->prefix.'_post_options'] ) );
 $form_name      = $this->get_option('form_name', 'Contact Form');
 $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
+
+$ai_faq_cfg = class_exists( 'CP_ContactFormToEmail_AI_Chat' )
+    ? CP_ContactFormToEmail_AI_Chat::parse_form_config( $this->get_option( 'ai_faq_config', '' ) )
+    : array( 'enabled' => false );
+$ai_env = class_exists( 'CP_ContactFormToEmail_AI_Engine' )
+    ? CP_ContactFormToEmail_AI_Engine::get_environment_status()
+    : array( 'wp_ai_available' => false, 'text_supported' => false, 'connectors_url' => admin_url( 'options-connectors.php' ) );
+
+$form_fields_list = array();
+$decoded_struct   = json_decode( $this->cleanJSON( $this->get_option( 'form_structure', CP_CFEMAIL_DEFAULT_form_structure ) ) );
+if ( is_array( $decoded_struct ) && isset( $decoded_struct[0] ) && is_array( $decoded_struct[0] ) ) {
+    foreach ( $decoded_struct[0] as $fobj ) {
+        if ( is_object( $fobj ) && ! empty( $fobj->name ) ) {
+            $form_fields_list[] = array(
+                'name'  => (string) $fobj->name,
+                'title' => isset( $fobj->title ) && $fobj->title !== '' ? (string) $fobj->title : (string) $fobj->name,
+                'ftype' => isset( $fobj->ftype ) ? (string) $fobj->ftype : '',
+            );
+        }
+    }
+}
+$published_pages = get_pages(
+    array(
+        'post_status' => 'publish',
+        'sort_column' => 'post_title',
+        'sort_order'  => 'ASC',
+        'number'      => 100,
+    )
+);
 ?>
 
 
@@ -94,16 +123,22 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
                     ✉️ 2. <?php esc_html_e('Email Settings', 'contact-form-to-email'); ?>
                 </button>
                 <button type="button" class="cfte-tab-trigger ahb-step" data-step="3">
-                    🤝 3. <?php esc_html_e('Autoreply to Customer', 'contact-form-to-email'); ?>
+                    🤝 3. <?php esc_html_e('Autoreply', 'contact-form-to-email'); ?>
                 </button>
                 <button type="button" class="cfte-tab-trigger ahb-step" data-step="4">
                     🔤 4. <?php esc_html_e('Texts & Validation', 'contact-form-to-email'); ?>
                 </button>
                 <button type="button" class="cfte-tab-trigger ahb-step" data-step="5">
-                    🛡️ 5. <?php esc_html_e('Antispam & Security', 'contact-form-to-email'); ?>
+                    🛡️ 5. <?php esc_html_e('Antispam', 'contact-form-to-email'); ?>
                 </button>
                 <button type="button" class="cfte-tab-trigger ahb-step" data-step="6">
                     📈 6. <?php esc_html_e('Reports', 'contact-form-to-email'); ?>
+                </button>
+                <button type="button" class="cfte-tab-trigger ahb-step" data-step="7">
+                    🤖 7. <?php esc_html_e('AI Assistant', 'contact-form-to-email'); ?>
+                    <?php if ( ! empty( $ai_faq_cfg['enabled'] ) ) : ?>
+                        <span class="cfte-tab-live-dot" title="<?php esc_attr_e( 'Enabled', 'contact-form-to-email' ); ?>"></span>
+                    <?php endif; ?>
                 </button>
             </div>
             <button type="button" class="cfte-view-mode-btn" id="cfteToggleAllBtn" onclick="cfteToggleAllSections()">
@@ -376,7 +411,7 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
                                 &larr; <?php esc_html_e('Previous: Form Builder', 'contact-form-to-email'); ?>
                             </button>
                             <button type="button" class="cfte-btn cfte-btn-soft" onclick="ahbGoToStep(3);">
-                                <?php esc_html_e('Next Step: Autoreply to Customer', 'contact-form-to-email'); ?> &rarr;
+                                <?php esc_html_e('Next Step: Autoreply', 'contact-form-to-email'); ?> &rarr;
                             </button>
                         </div>
                     </div>
@@ -543,7 +578,7 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
                                 &larr; <?php esc_html_e('Previous: Autoreply', 'contact-form-to-email'); ?>
                             </button>
                             <button type="button" class="cfte-btn cfte-btn-soft" onclick="ahbGoToStep(5);">
-                                <?php esc_html_e('Next Step: Antispam & Security', 'contact-form-to-email'); ?> &rarr;
+                                <?php esc_html_e('Next Step: Antispam', 'contact-form-to-email'); ?> &rarr;
                             </button>
                         </div>
                     </div>
@@ -754,12 +789,298 @@ $shortcode_str  = '[' . $this->shorttag . ' id="' . intval($this->item) . '"]';
 
                         <div class="cfte-step-nav">
                             <button type="button" class="cfte-btn cfte-btn-secondary" onclick="ahbGoToStep(5);">
-                                &larr; <?php esc_html_e('Previous: Antispam & Security', 'contact-form-to-email'); ?>
+                                &larr; <?php esc_html_e('Previous: Antispam', 'contact-form-to-email'); ?>
+                            </button>
+                            <button type="button" class="cfte-btn cfte-btn-soft" onclick="ahbGoToStep(7);">
+                                <?php esc_html_e('Next Step: AI Assistant', 'contact-form-to-email'); ?> &rarr;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==========================================
+                 STEP 7: AI FAQ ASSISTANT & HUMAN HANDOFF (WP 7.0+)
+                 ========================================== -->
+            <div class="ahb-adintsection" data-step="7">
+                <input type="hidden" name="ai_faq_section_present" value="1" />
+
+                <div class="cfte-card">
+                    <div class="cfte-card-header">
+                        <div>
+                            <h3 class="cfte-card-title">🤖 <?php esc_html_e('AI FAQ Assistant & Human Handoff (WordPress 7.0+)', 'contact-form-to-email'); ?></h3>
+                            <p class="cfte-card-desc"><?php esc_html_e('Answer common visitor questions automatically from your site knowledge before they contact you, with 1-click handoff straight into this contact form.', 'contact-form-to-email'); ?></p>
+                        </div>
+                        <div style="min-width:220px;">
+                            <label class="cfte-label" style="margin-bottom:4px;"><?php esc_html_e('Enable AI FAQ Assistant?', 'contact-form-to-email'); ?></label>
+                            <select name="ai_faq_enabled" id="ai_faq_enabled">
+                                <option value="false" <?php selected( empty( $ai_faq_cfg['enabled'] ), true ); ?>><?php esc_html_e('No — Disabled (default)', 'contact-form-to-email'); ?></option>
+                                <option value="true" <?php selected( ! empty( $ai_faq_cfg['enabled'] ), true ); ?>><?php esc_html_e('Yes — Enabled on this form', 'contact-form-to-email'); ?></option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="cfte-card-body">
+                        <?php if ( empty( $ai_env['wp_ai_available'] ) ) : ?>
+                        <div class="cfte-alert cfte-alert-warning" style="margin-top:0;">
+                            <span>ℹ️</span>
+                            <div>
+                                <strong><?php esc_html_e('Requires WordPress 7.0+:', 'contact-form-to-email'); ?></strong>
+                                <?php esc_html_e('The AI FAQ Assistant uses WordPress core\'s native AI Client (wp_ai_client_prompt). Upgrade to WordPress 7.0+ and configure a provider under Settings → Connectors to activate it on the frontend.', 'contact-form-to-email'); ?>
+                            </div>
+                        </div>
+                        <?php elseif ( empty( $ai_env['text_supported'] ) ) : ?>
+                        <div class="cfte-alert cfte-alert-warning" style="margin-top:0;">
+                            <span>🔑</span>
+                            <div>
+                                <strong><?php esc_html_e('No AI Connector Ready Yet:', 'contact-form-to-email'); ?></strong>
+                                <?php esc_html_e('Configure an AI provider under', 'contact-form-to-email'); ?>
+                                <a href="<?php echo esc_url( $ai_env['connectors_url'] ); ?>" style="font-weight:700;"><?php esc_html_e('Settings → Connectors', 'contact-form-to-email'); ?></a>
+                                <?php esc_html_e('and verify your models under', 'contact-form-to-email'); ?>
+                                <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . $this->menu_parameter . '_tools#metabox_ai_engine' ) ); ?>" style="font-weight:700;"><?php esc_html_e('Settings & Tools → AI Models & Diagnostics', 'contact-form-to-email'); ?></a>.
+                            </div>
+                        </div>
+                        <?php else : ?>
+                        <div class="cfte-alert cfte-alert-info" style="margin-top:0;">
+                            <span>✅</span>
+                            <div>
+                                <strong><?php esc_html_e('WordPress AI Ready:', 'contact-form-to-email'); ?></strong>
+                                <?php esc_html_e('Requests automatically use your global model fallback chain and cooldown rules configured under', 'contact-form-to-email'); ?>
+                                <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . $this->menu_parameter . '_tools#metabox_ai_engine' ) ); ?>" style="font-weight:700;"><?php esc_html_e('Settings & Tools', 'contact-form-to-email'); ?></a>.
+                                <?php esc_html_e('If all models fail or daily budget is reached, the widget degrades smoothly to the standard contact form so zero leads are lost.', 'contact-form-to-email'); ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
+                        <!-- Appearance & Placement -->
+                        <div class="cfte-section-divider">
+                            <h4><?php esc_html_e('Appearance, Placement & Labels', 'contact-form-to-email'); ?></h4>
+                        </div>
+
+                        <div class="cfte-grid cfte-cols-3">
+                            <div class="cfte-field">
+                                <label for="ai_faq_display_mode"><?php esc_html_e('Display Mode', 'contact-form-to-email'); ?></label>
+                                <select id="ai_faq_display_mode" name="ai_faq_display_mode">
+                                    <option value="inline" <?php selected( $ai_faq_cfg['display_mode'], 'inline' ); ?>><?php esc_html_e('Inline "Ask AI First" panel above the form (Recommended)', 'contact-form-to-email'); ?></option>
+                                    <option value="floating" <?php selected( $ai_faq_cfg['display_mode'], 'floating' ); ?>><?php esc_html_e('Floating chat button & drawer linked to this form', 'contact-form-to-email'); ?></option>
+                                </select>
+                                <span class="cfte-help"><?php esc_html_e('Inline mode blends naturally into Contact pages with zero floating clutter.', 'contact-form-to-email'); ?></span>
+                            </div>
+
+                            <div class="cfte-field">
+                                <label for="ai_faq_assistant_title"><?php esc_html_e('Assistant Title', 'contact-form-to-email'); ?></label>
+                                <input type="text" id="ai_faq_assistant_title" name="ai_faq_assistant_title" value="<?php echo esc_attr( $ai_faq_cfg['assistant_title'] ); ?>" />
+                            </div>
+
+                            <div class="cfte-field">
+                                <label for="ai_faq_accent_color"><?php esc_html_e('Accent Color', 'contact-form-to-email'); ?></label>
+                                <input type="color" id="ai_faq_accent_color" name="ai_faq_accent_color" value="<?php echo esc_attr( $ai_faq_cfg['accent_color'] ); ?>" />
+                            </div>
+                        </div>
+
+                        <div class="cfte-grid cfte-cols-2">
+                            <div class="cfte-field">
+                                <label for="ai_faq_welcome_message"><?php esc_html_e('Welcome Message', 'contact-form-to-email'); ?></label>
+                                <textarea id="ai_faq_welcome_message" name="ai_faq_welcome_message" rows="2"><?php echo esc_textarea( $ai_faq_cfg['welcome_message'] ); ?></textarea>
+                            </div>
+                            <div class="cfte-field">
+                                <label for="ai_faq_input_placeholder"><?php esc_html_e('Input Placeholder', 'contact-form-to-email'); ?></label>
+                                <input type="text" id="ai_faq_input_placeholder" name="ai_faq_input_placeholder" value="<?php echo esc_attr( $ai_faq_cfg['input_placeholder'] ); ?>" />
+                                <label for="ai_faq_handoff_label" style="margin-top:8px;"><?php esc_html_e('Human Handoff Button Label', 'contact-form-to-email'); ?></label>
+                                <input type="text" id="ai_faq_handoff_label" name="ai_faq_handoff_label" value="<?php echo esc_attr( $ai_faq_cfg['handoff_label'] ); ?>" />
+                            </div>
+                        </div>
+
+                        <!-- Knowledge Base -->
+                        <div class="cfte-section-divider">
+                            <h4><?php esc_html_e('Knowledge Base (Strictly Grounded Local Retrieval)', 'contact-form-to-email'); ?></h4>
+                        </div>
+
+                        <div class="cfte-grid">
+                            <div class="cfte-field">
+                                <label for="ai_faq_business_context"><?php esc_html_e('Business Summary, Hours & Key Policies', 'contact-form-to-email'); ?></label>
+                                <textarea id="ai_faq_business_context" name="ai_faq_business_context" rows="4" placeholder="<?php esc_attr_e( 'Example: We are open Monday–Friday 9am–6pm CET. Standard shipping takes 2–4 business days. Returns are accepted within 30 days...', 'contact-form-to-email' ); ?>"><?php echo esc_textarea( $ai_faq_cfg['business_context'] ); ?></textarea>
+                                <span class="cfte-help"><?php esc_html_e('Up to 6,000 characters. Plain text facts about your business, services, pricing rules, hours, and policies.', 'contact-form-to-email'); ?></span>
+                            </div>
+                        </div>
+
+                        <!-- Q&A Pairs Repeater -->
+                        <div class="cfte-field" style="margin-top:16px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                                <label style="margin:0;"><?php esc_html_e('Frequently Asked Questions (Q&A Pairs)', 'contact-form-to-email'); ?></label>
+                                <button type="button" class="cfte-btn cfte-btn-soft" id="cfte-add-qa-btn">
+                                    ➕ <?php esc_html_e('Add Q&A Pair', 'contact-form-to-email'); ?>
+                                </button>
+                            </div>
+                            <span class="cfte-help"><?php esc_html_e('Add up to 30 concise Q&A pairs. Only the most relevant entries are sent with each visitor question to keep responses fast and accurate.', 'contact-form-to-email'); ?></span>
+
+                            <div id="cfte-qa-list" class="cfte-qa-list">
+                                <?php
+                                $qa_pairs = ! empty( $ai_faq_cfg['faq_pairs'] ) && is_array( $ai_faq_cfg['faq_pairs'] ) ? $ai_faq_cfg['faq_pairs'] : array();
+                                foreach ( $qa_pairs as $pair ) :
+                                ?>
+                                <div class="cfte-qa-row">
+                                    <div class="cfte-qa-inputs">
+                                        <input type="text" name="ai_faq_qa_q[]" value="<?php echo esc_attr( $pair['q'] ); ?>" placeholder="<?php esc_attr_e( 'Question (e.g., What are your support hours?)', 'contact-form-to-email' ); ?>" />
+                                        <textarea name="ai_faq_qa_a[]" rows="2" placeholder="<?php esc_attr_e( 'Answer...', 'contact-form-to-email' ); ?>"><?php echo esc_textarea( $pair['a'] ); ?></textarea>
+                                    </div>
+                                    <button type="button" class="cfte-btn cfte-btn-danger cfte-qa-remove" title="<?php esc_attr_e( 'Remove Q&A pair', 'contact-form-to-email' ); ?>">&times;</button>
+                                </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+
+                        <!-- Published WordPress Pages Selector -->
+                        <div class="cfte-field" style="margin-top:16px;">
+                            <label><?php esc_html_e('Include Published WordPress Pages (Optional — up to 10 pages)', 'contact-form-to-email'); ?></label>
+                            <span class="cfte-help"><?php esc_html_e('Select public pages (such as FAQ, About, Shipping, or Pricing). Shortcodes and HTML are stripped automatically; password-protected or draft pages are never included.', 'contact-form-to-email'); ?></span>
+                            <?php if ( ! empty( $published_pages ) ) : ?>
+                            <div class="cfte-pages-checklist">
+                                <?php
+                                $selected_pids = ! empty( $ai_faq_cfg['source_page_ids'] ) && is_array( $ai_faq_cfg['source_page_ids'] ) ? $ai_faq_cfg['source_page_ids'] : array();
+                                foreach ( $published_pages as $pg ) :
+                                    if ( ! empty( $pg->post_password ) ) {
+                                        continue;
+                                    }
+                                ?>
+                                <label class="cfte-pages-check-item">
+                                    <input type="checkbox" name="ai_faq_source_pages[]" value="<?php echo intval( $pg->ID ); ?>" <?php checked( in_array( intval( $pg->ID ), $selected_pids, true ) ); ?> />
+                                    <span><?php echo esc_html( $pg->post_title !== '' ? $pg->post_title : '#' . intval( $pg->ID ) ); ?></span>
+                                </label>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php else : ?>
+                            <div class="cfte-help"><?php esc_html_e('No published pages found yet.', 'contact-form-to-email'); ?></div>
+                            <?php endif; ?>
+                        </div>
+
+                        <!-- Guardrails, Transparency & Cost Controls -->
+                        <div class="cfte-section-divider">
+                            <h4><?php esc_html_e('Guardrails, EU AI Act Transparency & Cost Controls', 'contact-form-to-email'); ?></h4>
+                        </div>
+
+                        <div class="cfte-grid cfte-cols-2">
+                            <div class="cfte-field">
+                                <label for="ai_faq_system_guardrail"><?php esc_html_e('Assistant Grounding & Tone Instructions', 'contact-form-to-email'); ?></label>
+                                <textarea id="ai_faq_system_guardrail" name="ai_faq_system_guardrail" rows="3"><?php echo esc_textarea( $ai_faq_cfg['system_guardrail'] ); ?></textarea>
+                                <span class="cfte-help"><?php esc_html_e('Core anti-hallucination and anti-prompt-injection rules are always enforced server-side in addition to these instructions.', 'contact-form-to-email'); ?></span>
+                            </div>
+
+                            <div class="cfte-field">
+                                <label for="ai_faq_disclosure_text"><?php esc_html_e('AI Disclosure Badge (EU AI Act Art. 50)', 'contact-form-to-email'); ?></label>
+                                <input type="text" id="ai_faq_disclosure_text" name="ai_faq_disclosure_text" value="<?php echo esc_attr( $ai_faq_cfg['disclosure_text'] ); ?>" />
+                                <span class="cfte-help"><?php esc_html_e('Clearly informs visitors they are interacting with an AI assistant.', 'contact-form-to-email'); ?></span>
+
+                                <label for="ai_faq_require_consent" style="margin-top:10px;"><?php esc_html_e('Require Pre-Chat Privacy/GDPR Checkbox?', 'contact-form-to-email'); ?></label>
+                                <select id="ai_faq_require_consent" name="ai_faq_require_consent">
+                                    <option value="false" <?php selected( empty( $ai_faq_cfg['require_consent'] ), true ); ?>><?php esc_html_e('No — Show disclosure banner only', 'contact-form-to-email'); ?></option>
+                                    <option value="true" <?php selected( ! empty( $ai_faq_cfg['require_consent'] ), true ); ?>><?php esc_html_e('Yes — Visitor must check consent box before asking', 'contact-form-to-email'); ?></option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="cfte-grid">
+                            <div class="cfte-field">
+                                <label for="ai_faq_consent_label"><?php esc_html_e('Pre-Chat Consent Checkbox Text', 'contact-form-to-email'); ?></label>
+                                <input type="text" id="ai_faq_consent_label" name="ai_faq_consent_label" value="<?php echo esc_attr( $ai_faq_cfg['consent_label'] ); ?>" />
+                            </div>
+                        </div>
+
+                        <div class="cfte-grid cfte-cols-4">
+                            <div class="cfte-field">
+                                <label for="ai_faq_max_turns"><?php esc_html_e('Max Turns / Session', 'contact-form-to-email'); ?></label>
+                                <input type="number" id="ai_faq_max_turns" name="ai_faq_max_turns" min="1" max="20" value="<?php echo intval( $ai_faq_cfg['max_turns'] ); ?>" />
+                                <span class="cfte-help"><?php esc_html_e('Auto-hands off to form when reached.', 'contact-form-to-email'); ?></span>
+                            </div>
+                            <div class="cfte-field">
+                                <label for="ai_faq_rate_limit_per_min"><?php esc_html_e('Rate Limit (req/min/IP)', 'contact-form-to-email'); ?></label>
+                                <input type="number" id="ai_faq_rate_limit_per_min" name="ai_faq_rate_limit_per_min" min="1" max="30" value="<?php echo intval( $ai_faq_cfg['rate_limit_per_min'] ); ?>" />
+                                <span class="cfte-help"><?php esc_html_e('Prevents automated flooding.', 'contact-form-to-email'); ?></span>
+                            </div>
+                            <div class="cfte-field">
+                                <label for="ai_faq_daily_budget"><?php esc_html_e('Daily Request Budget', 'contact-form-to-email'); ?></label>
+                                <input type="number" id="ai_faq_daily_budget" name="ai_faq_daily_budget" min="10" max="5000" value="<?php echo intval( $ai_faq_cfg['daily_budget'] ); ?>" />
+                                <span class="cfte-help"><?php esc_html_e('Protects your AI API spend.', 'contact-form-to-email'); ?></span>
+                            </div>
+                            <div class="cfte-field">
+                                <label for="ai_faq_max_tokens"><?php esc_html_e('Max Reply Tokens', 'contact-form-to-email'); ?></label>
+                                <input type="number" id="ai_faq_max_tokens" name="ai_faq_max_tokens" min="100" max="800" value="<?php echo intval( $ai_faq_cfg['max_tokens'] ); ?>" />
+                                <span class="cfte-help"><?php esc_html_e('Keeps replies concise and fast.', 'contact-form-to-email'); ?></span>
+                            </div>
+                        </div>
+
+                        <!-- Human Handoff Mapping -->
+                        <div class="cfte-section-divider">
+                            <h4><?php esc_html_e('Human Handoff Field Mapping', 'contact-form-to-email'); ?></h4>
+                        </div>
+
+                        <div class="cfte-grid cfte-cols-3">
+                            <div class="cfte-field">
+                                <label for="ai_faq_handoff_subject_field"><?php esc_html_e('Pre-fill Subject Field', 'contact-form-to-email'); ?></label>
+                                <select id="ai_faq_handoff_subject_field" name="ai_faq_handoff_subject_field">
+                                    <option value=""><?php esc_html_e('Auto-detect (Recommended)', 'contact-form-to-email'); ?></option>
+                                    <?php foreach ( $form_fields_list as $fl ) : ?>
+                                        <option value="<?php echo esc_attr( $fl['name'] ); ?>" <?php selected( $ai_faq_cfg['handoff_subject_field'], $fl['name'] ); ?>>
+                                            <?php echo esc_html( $fl['title'] . ' (' . $fl['name'] . ')' ); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <div class="cfte-field">
+                                <label for="ai_faq_handoff_message_field"><?php esc_html_e('Pre-fill Message Field', 'contact-form-to-email'); ?></label>
+                                <select id="ai_faq_handoff_message_field" name="ai_faq_handoff_message_field">
+                                    <option value=""><?php esc_html_e('Auto-detect textarea (Recommended)', 'contact-form-to-email'); ?></option>
+                                    <?php foreach ( $form_fields_list as $fl ) : ?>
+                                        <option value="<?php echo esc_attr( $fl['name'] ); ?>" <?php selected( $ai_faq_cfg['handoff_message_field'], $fl['name'] ); ?>>
+                                            <?php echo esc_html( $fl['title'] . ' (' . $fl['name'] . ')' ); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <div class="cfte-field">
+                                <label for="ai_faq_attach_transcript"><?php esc_html_e('Attach Chat Transcript on Handoff?', 'contact-form-to-email'); ?></label>
+                                <select id="ai_faq_attach_transcript" name="ai_faq_attach_transcript">
+                                    <option value="true" <?php selected( ! empty( $ai_faq_cfg['attach_transcript'] ), true ); ?>><?php esc_html_e('Yes — Append short Q&A summary to message (Recommended)', 'contact-form-to-email'); ?></option>
+                                    <option value="false" <?php selected( empty( $ai_faq_cfg['attach_transcript'] ), true ); ?>><?php esc_html_e('No — Pre-fill visitor\'s latest question only', 'contact-form-to-email'); ?></option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="cfte-step-nav">
+                            <button type="button" class="cfte-btn cfte-btn-secondary" onclick="ahbGoToStep(6);">
+                                &larr; <?php esc_html_e('Previous: Automatic Reports', 'contact-form-to-email'); ?>
                             </button>
                             <span></span>
                         </div>
                     </div>
                 </div>
+
+                <script type="text/javascript">
+                jQuery(function($) {
+                    var maxQa = 30;
+                    $('#cfte-add-qa-btn').on('click', function() {
+                        var $list = $('#cfte-qa-list');
+                        if ($list.find('.cfte-qa-row').length >= maxQa) {
+                            alert('<?php echo esc_js( __( 'Maximum of 30 Q&A pairs reached for this form.', 'contact-form-to-email' ) ); ?>');
+                            return;
+                        }
+                        var rowHtml = '<div class="cfte-qa-row">'
+                            + '<div class="cfte-qa-inputs">'
+                            + '<input type="text" name="ai_faq_qa_q[]" value="" placeholder="<?php echo esc_js( __( 'Question (e.g., What are your support hours?)', 'contact-form-to-email' ) ); ?>" />'
+                            + '<textarea name="ai_faq_qa_a[]" rows="2" placeholder="<?php echo esc_js( __( 'Answer...', 'contact-form-to-email' ) ); ?>"></textarea>'
+                            + '</div>'
+                            + '<button type="button" class="cfte-btn cfte-btn-danger cfte-qa-remove" title="<?php echo esc_js( __( 'Remove Q&A pair', 'contact-form-to-email' ) ); ?>">&times;</button>'
+                            + '</div>';
+                        $list.append(rowHtml);
+                    });
+
+                    $('#cfte-qa-list').on('click', '.cfte-qa-remove', function() {
+                        $(this).closest('.cfte-qa-row').remove();
+                    });
+                });
+                </script>
             </div>
 
         </div>

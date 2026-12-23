@@ -3,8 +3,8 @@ Contributors: codepeople
 Donate link: https://form2email.dwbooster.com/download
 Tags: contact form,contact,email,contact form database,ai
 Requires at least: 3.0.5
-Tested up to: 7.1
-Stable tag: 1.3.80
+Tested up to: 7.2
+Stable tag: 1.3.81
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,7 +15,9 @@ Contact form with visual builder, database & CSV export, GDPR privacy tools, AI 
 Contact Form to Email features:
 
 	► Email delivery & notifications	
-	► Direct email reply with optional free AI assistant (no API key required)
+	► AI FAQ Assistant & Human Handoff (WP 7.0+ Core AI Client) — inline or site-wide floating button
+	► Resilient AI Model Fallback Chain & Live AI / Channel Bridges Diagnostics
+	► Direct email reply with optional AI assistant (WordPress AI Connectors or free keyless service)
 	► Saves messages into database (or Email-Only / Zero-Storage mode)
 	► Built-in GDPR & WordPress Privacy tools (Export, Erase, Retention, IP Anonymization)
 	► WordPress Abilities API & MCP Adapter integration for AI agents (WP 6.9+)
@@ -40,7 +42,8 @@ Contact Form to Email features:
 * **Data Retention, IP Anonymization & Zero-Storage Mode:** Configure automatic daily WP-Cron retention cleanup (30, 90, 180, 365 days, or custom 1–3650 days, plus on-demand cleanup), anonymize IP addresses with WordPress core's `wp_privacy_anonymize_ip()`, disable referrer URL storage for stricter data minimization, or enable **Email-Only / Zero-Storage mode** to deliver submissions by email without writing personal data to the database.
 * **Privacy-Friendly Cookies:** Contact forms do not set tracking or advertising cookies. When the optional visual Classic Captcha is enabled, only a single strictly necessary functional cookie (`rand_code`) is set with a 30-minute lifetime (`HttpOnly`, `SameSite=Lax`, and `Secure` over HTTPS) and immediately expired upon submission.
 * **WordPress Abilities API & MCP Adapter Integration (WP 6.9+):** Registers 12 typed abilities under the `contact-form-to-email` category compatible with WordPress core's Abilities API and the official WordPress MCP Adapter default server (`/wp-json/mcp/mcp-adapter-default-server`). Includes an admin settings panel under **Settings & Tools > AI & MCP Integration** with Read-Only (default), Full Access, and Disabled modes, strict `manage_options` capability enforcement, and an opt-in Submission PII Access gate.
-* **Direct Email Reply with Optional AI Assistant:** Reply to bookings and contact messages directly from the WordPress admin messages list. Includes an optional, opt-in free AI assistant to automatically draft polite, context-aware responses in seconds—with **no API key or external account required**.
+* **AI FAQ Assistant & Seamless Human Handoff (WordPress 7.0+):** Opt-in per-form AI Support Assistant powered natively by WordPress 7.0+'s Core AI Client (`wp_ai_client_prompt()`) and **Settings > Connectors** (zero separate API key storage). Ground answers strictly in your business summary, manual Q&A pairs, and selected published WordPress pages using lightweight local retrieval. Display it inline above the contact form or as a **Site-Wide Floating Button** across your website with built-in **In-Drawer Human Submission** or **Contact Page Redirect** (zero-cookie `sessionStorage` pre-fill). Includes an ordered **Primary / Fallback #1 / Fallback #2** model chain with automatic cooldown protection, EU AI Act Article 50 transparency badge, rate limits, daily request budgets, and automatic zero-lead-loss fallback to your standard contact form.
+* **Direct Email Reply with Optional AI Assistant:** Reply to bookings and contact messages directly from the WordPress admin messages list. Works out of the box with a free, keyless AI service (`text.pollinations.ai`), and on WordPress 7.0+ lets administrators optionally switch to any configured **WordPress AI Connector** with model fallback and live diagnostics.
 * **Email delivery / notifications:** The contact form data is sent by email to one or more email addresses. It also supports configuring auto-replies to the user who filled out the contact form.
 * **Form data saved into the database:** Avoid losing submissions and keep a complete record of received contact form messages.
 * **Printable list of messages:** View the list of messages received from the contact form within a selected date range and print it.
@@ -67,11 +70,15 @@ Configure exposure modes (**Read-Only**, **Full Access**, or **Disabled**), togg
 
 = External Services =
 
-This plugin is designed to work locally without connecting to external services by default. It includes one optional, opt-in third-party integration:
+This plugin is designed to work locally without connecting to external services by default. All AI integrations are strictly opt-in and disabled until explicitly enabled by a site administrator:
 
-* **Pollinations.ai Text API (`https://text.pollinations.ai/`):** Used only if an administrator explicitly turns **On** the optional **AI Reply Assistant** toggle inside the Messages reply modal and clicks **Generate with AI**. When triggered, the plugin sends your WordPress site name, the selected submission text, and the administrator's reply instructions to `text.pollinations.ai` solely to generate a draft email reply. This feature is disabled by default and is never triggered by frontend visitors.
+* **Pollinations.ai Text API (`https://text.pollinations.ai/`):** Used only if an administrator explicitly turns **On** the optional **AI Reply Assistant** toggle inside the Messages reply modal, keeps **Free Keyless AI** selected, and clicks **Generate with AI** (or checks the optional connectivity test in AI Diagnostics). When triggered, the plugin sends your WordPress site name, the selected submission text, and the administrator's reply instructions to `text.pollinations.ai` solely to generate a draft email reply. This service is never triggered by frontend visitors.
   * Service website & terms: https://pollinations.ai/
   * Privacy information: https://pollinations.ai/privacy
+
+* **WordPress Core AI Client & Connected AI Providers (WordPress 7.0+):** When running WordPress 7.0 or later and an administrator configures an AI provider plugin under **Settings > Connectors** (such as OpenAI, Anthropic, or Google Gemini) and opts in to either (a) switching the **Admin AI Reply Assistant** to **WordPress AI Connectors**, or (b) enabling the **AI FAQ Assistant** on a form or site-wide, the plugin delegates text generation through WordPress core's `wp_ai_client_prompt()` API. The plugin does not store provider API keys directly.
+  * **When data is sent:** (1) Admin Reply drafts send the site name, selected submission text, and admin instructions when an editor clicks **Generate with AI**; (2) Public AI FAQ Assistant sends the visitor's question, up to 6 recent chat turns, and relevant snippets from the configured public knowledge base when a visitor submits a question; (3) AI Diagnostics sends a minimal `"OK"` connectivity probe when an administrator clicks **Run AI & Bridges Diagnostic**.
+  * **Provider terms & privacy:** Data is transmitted only to the provider connector(s) installed and authorized by the site administrator under **Settings > Connectors** (for example: Google AI https://ai.google.dev/gemini-api/terms, OpenAI https://openai.com/policies, Anthropic https://www.anthropic.com/legal/privacy). When enabled, the plugin automatically updates the suggested disclosure text under **Settings > Privacy > Policy Guide**.
 
 = Contact Form to Email - More Features = 
  
@@ -170,7 +177,11 @@ A: Use WordPress's built-in privacy screens under **Tools > Export Personal Data
 
 = Q: Do I need an API key or paid account to use the AI Reply Assistant? =
 
-A: No. The AI Reply Assistant in the messages list is disabled by default (opt-in). When enabled by an administrator, it works out of the box using a free, keyless AI service (`text.pollinations.ai`) without requiring an API key or external account.
+A: No. The AI Reply Assistant in the messages list is disabled by default (opt-in). When enabled by an administrator, it works out of the box using a free, keyless AI service (`text.pollinations.ai`) without requiring an API key or external account. On WordPress 7.0+, if you have configured an AI provider under **Settings > Connectors**, you can optionally switch the AI Reply Assistant to your WordPress AI Connector directly inside the reply modal or under **Settings & Tools**.
+
+= Q: How does the AI FAQ Assistant & Site-Wide Floating Button work? =
+
+A: On WordPress 7.0+ with any text-capable provider configured in **Settings > Connectors**, open any form and go to **Step 7: AI Assistant** to enable it, enter your business summary, add Q&A pairs, and optionally select published WordPress pages. You can display it inline above the form or as a floating drawer. To display the floating button across all pages of your site, select your form under **Settings & Tools > AI Models, Reply Engine & Diagnostics > Site-Wide Floating AI Assistant** and choose either the built-in **In-Drawer Contact Form** or **Redirect to Contact Page URL** (which transfers the chat summary via `sessionStorage` with zero cookies). You can also configure **Primary / Fallback #1 / Fallback #2** models and test live availability using **Run AI & Bridges Diagnostic**.
 
 = Q: How does the WordPress Abilities API & MCP Adapter integration work? =
 
@@ -416,9 +427,22 @@ In other versions of the plugin, the following fields are also available: Numeri
 5. Inserting a contact form into a page
 6. Built-in captcha image anti-spam protection
 7. Form builder
-8. Elementor integration
+8. IA Assisted Replies
+9. Additional add-ons
+10. GDPR & WordPress Privacy tools
+11. AI Agents & MCP Integration
 
 == Changelog ==
+
+= 1.3.81 =
+* Added WordPress 7.0+ Core AI Engine (`classes/cp-ai-engine.inc.php`) using native `wp_ai_client_prompt()` and **Settings > Connectors** (no separate API key storage), with a 3-slot **Primary / Fallback #1 / Fallback #2** model chain, provider-aware Smart Defaults (e.g., `gemini-3.5-flash-lite` -> `gemini-helium` -> `gemini-4-carbon`), automatic degraded-model cooldown transients, and 24-hour failover telemetry.
+* Added **AI & External Channel Bridges Diagnostic** tool under **Settings & Tools** (`wp_ajax_cfte_run_ai_diagnostic`) to verify WordPress AI Client readiness, active Connectors, live per-slot model probes, optional Pollinations.ai connectivity, and extensible bridge checks (`cfte_ai_diagnostic_checks`).
+* Upgraded the Messages **AI Reply Assistant** modal so administrators on WordPress 7.0+ can optionally switch between configured **WordPress AI Connectors** and the free keyless `text.pollinations.ai` service, with dynamic privacy notices and model/fallback attribution.
+* Added opt-in per-form **AI FAQ Assistant & Human Handoff** (`classes/cp-ai-chat.inc.php`, `js/cfte-ai-chat.js`) under Form Settings **Step 7: AI Assistant**, featuring local grounded Knowledge Base retrieval (business summary, up to 30 Q&A pairs, up to 10 published pages), EU AI Act Article 50 disclosure badge, optional pre-chat GDPR consent, per-IP rate limits, session turn limits, daily request budgets, read-only REST + automatic AJAX fallback transport, and zero-lead-loss form handoff.
+* Added **Site-Wide Floating AI Assistant** option under **Settings & Tools** with page/path exclusions, automatic deduplication on form pages, and both **Built-in In-Drawer Contact Form** submission (honoring Privacy/GDPR & Zero-Storage mode) and **Contact Page Redirect** (`sessionStorage` auto-prefill, zero cookies).
+* Updated **WordPress Privacy Policy Guide** (`classes/cp-privacy.inc.php`) and `README.txt` External Services documentation to accurately reflect active WordPress AI Connectors and public AI FAQ Assistant disclosures.
+* Hardened Classic Captcha (`captcha/captcha.php` and `cp-main-class.inc.php`) with `wp_rand()`, enforced parameter bounds, server-side minimum length verification, and constant-time `hash_equals()` checks.
+* Shortened Form Settings tab labels (**Autoreply**, **Antispam**, **AI Assistant**) for crisp single-row navigation.
 
 = 1.3.80 =
 * Added WordPress Abilities API (WP 6.9+) & official WordPress MCP Adapter integration via `classes/cp-abilities.inc.php`, registering the `contact-form-to-email` category and 12 typed abilities (`site-overview` resource, `list-forms`, `get-form`, `list-messages`, `get-stats`, `get-privacy-settings`, `diagnose-email`, `create-form`, `create-form-draft-page`, `reply-to-message`, `delete-message`, and `run-retention-cleanup`).
@@ -1266,6 +1290,9 @@ In other versions of the plugin, the following fields are also available: Numeri
 * Fixed bug with backslashes on submissions
 
 == Upgrade Notice ==
+
+= 1.3.81 =
+Added WordPress 7.0+ AI FAQ Assistant (inline & site-wide floating button with In-Drawer Handoff or Contact Page Redirect), resilient Primary/Fallback model chain, live AI Diagnostics, upgraded Admin AI Reply selector, Privacy Policy Guide sync, and captcha hardening.
 
 = 1.3.80 =
 Added WordPress 6.9+ Abilities API & MCP Adapter integration (12 typed abilities, Read-Only default, opt-in PII gate, manage_options enforcement) with a new AI & MCP Integration settings card under Settings & Tools.

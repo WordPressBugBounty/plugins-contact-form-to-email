@@ -11,34 +11,37 @@ if (!ini_get("zlib.output_compression")) ob_clean();
 header("Cache-Control: no-store, no-cache, must-revalidate");
 header("Pragma: no-cache");    
 
-if (!isset($_GET["ps"])) $_GET["ps"] = '';
-if (!isset($_GET["bcolor"]) || $_GET["bcolor"] == '') $_GET["bcolor"] = "FFFFFF";
-if (!isset($_GET["border"]) || $_GET["border"] == '') $_GET["border"] = "000000";
+$ps_raw     = ( isset($_GET["ps"]) && is_string($_GET["ps"]) ) ? sanitize_key( wp_unslash($_GET["ps"]) ) : '';
+$bcolor_raw = ( isset($_GET["bcolor"]) && is_string($_GET["bcolor"]) && $_GET["bcolor"] !== '' ) ? $_GET["bcolor"] : "FFFFFF";
+$border_raw = ( isset($_GET["border"]) && is_string($_GET["border"]) && $_GET["border"] !== '' ) ? $_GET["border"] : "000000";
 
-//configuration
-$imgX = min( ( isset($_GET["width"]) && is_numeric( $_GET["width"] ) )? intval($_GET["width"]) : "180" , 800); 
-$imgY = min( ( isset($_GET["height"]) && is_numeric( $_GET["height"] ) )? intval($_GET["height"]) : "60" , 600);
+// Configuration with enforced lower and upper bounds
+$raw_width        = ( isset($_GET["width"]) && is_numeric($_GET["width"]) ) ? intval($_GET["width"]) : 180;
+$raw_height       = ( isset($_GET["height"]) && is_numeric($_GET["height"]) ) ? intval($_GET["height"]) : 60;
+$raw_letter_count = ( isset($_GET["letter_count"]) && is_numeric($_GET["letter_count"]) ) ? intval($_GET["letter_count"]) : 5;
+$raw_min_size     = ( isset($_GET["min_size"]) && is_numeric($_GET["min_size"]) ) ? intval($_GET["min_size"]) : 35;
+$raw_max_size     = ( isset($_GET["max_size"]) && is_numeric($_GET["max_size"]) ) ? intval($_GET["max_size"]) : 45;
+$raw_noise        = ( isset($_GET["noise"]) && is_numeric($_GET["noise"]) ) ? intval($_GET["noise"]) : 200;
+$raw_noiselength  = ( isset($_GET["noiselength"]) && is_numeric($_GET["noiselength"]) ) ? intval($_GET["noiselength"]) : 5;
 
-$letter_count = min( ( isset($_GET["letter_count"]) && is_numeric( $_GET["letter_count"] ) )? intval($_GET["letter_count"]) : "5", 20);
-$min_size = min( ( isset($_GET["min_size"]) && is_numeric( $_GET["min_size"] ) )? intval($_GET["min_size"]) : "35", 200); 
-$max_size = min( ( isset($_GET["max_size"]) && is_numeric( $_GET["max_size"] ) )? intval($_GET["max_size"]) : "45", 200); 
-$noise = min( ( isset($_GET["noise"]) && is_numeric( $_GET["noise"] ) )? intval($_GET["noise"]) : "200", 5000); 
-$noiselength = min( ( isset($_GET["noiselength"]) && is_numeric( $_GET["noiselength"] ) )? intval($_GET["noiselength"]) : "5", 50); 
-$bcolor = cpcff_decodeColor($_GET["bcolor"]);  
-$border = cpcff_decodeColor($_GET["border"]);  
+$imgX         = max( 60, min( $raw_width > 0 ? $raw_width : 180, 800 ) );
+$imgY         = max( 30, min( $raw_height > 0 ? $raw_height : 60, 600 ) );
+$letter_count = max( 4, min( $raw_letter_count > 0 ? $raw_letter_count : 5, 20 ) );
+$min_size     = max( 10, min( $raw_min_size > 0 ? $raw_min_size : 35, 200 ) );
+$max_size     = max( $min_size, min( $raw_max_size > 0 ? $raw_max_size : 45, 200 ) );
+$noise        = max( 50, min( $raw_noise, 5000 ) );
+$noiselength  = max( 1, min( $raw_noiselength > 0 ? $raw_noiselength : 5, 50 ) );
 
-$noisecolor = 0xcdcdcd;         
-$random_noise_color= true;      
-$tcolor = cpcff_decodeColor("666666"); 
-$random_text_color= true;                                
-                                               
+$bcolor = cpcff_decodeColor($bcolor_raw);
+$border = cpcff_decodeColor($border_raw);
+
 function cpcff_decodeColor($hexcolor)
 {
-   $color = hexdec($hexcolor);
+   $color = hexdec( preg_replace( '/[^0-9a-fA-F]/', '', (string) $hexcolor ) );
    $c["b"] = $color % 256;
-   $color = $color / 256;
+   $color = (int) floor( $color / 256 );
    $c["g"] = $color % 256;
-   $color = $color / 256;
+   $color = (int) floor( $color / 256 );
    $c["r"] = $color % 256;
    return $c;
 }
@@ -50,26 +53,19 @@ function cpcff_similarColors($c1, $c2)
 
 if (function_exists('session_start')) @session_start();
 
-function cpcff_make_seed() {
-    list($usec, $sec) = explode(' ', microtime());
-    return (float) $sec + ((float) $usec * 100000);
-}
-mt_srand(cpcff_make_seed());
-$randval = mt_rand();
-
 $str = "";
-$length = 0;
 for ($i = 0; $i < $letter_count; $i++) {
-	 $str .= chr(mt_rand(97, 122))." ";
+	 $str .= chr(wp_rand(97, 122))." ";
 }
-$_SESSION['rand_code'.sanitize_key($_GET["ps"])] = str_replace(" ", "", $str);
+$captcha_code = str_replace(" ", "", $str);
+$_SESSION['rand_code'.$ps_raw] = $captcha_code;
 
 $uidt = function_exists('wp_generate_password')
     ? strtolower( wp_generate_password( 16, false, false ) )
-    : uniqid();
-$cookie_name = 'rand_code' . sanitize_key($_GET["ps"]);
+    : bin2hex( random_bytes( 8 ) );
+$cookie_name = 'rand_code' . $ps_raw;
 $cookie_ttl  = 1800; // Match the 30-minute transient lifetime
-set_transient( "cpeople-captcha-" . $uidt, str_replace(" ", "", $str), $cookie_ttl );
+set_transient( "cpeople-captcha-" . $uidt, $captcha_code, $cookie_ttl );
 
 $is_secure = function_exists('is_ssl') ? is_ssl() : false;
 if ( defined('PHP_VERSION_ID') && PHP_VERSION_ID >= 70300 ) {
@@ -91,22 +87,8 @@ if (!function_exists('imagecreatetruecolor'))
     exit;
 }
 
-$image = imagecreatetruecolor($imgX, $imgY);
-$backgr_col = imagecolorallocate($image, $bcolor["r"],$bcolor["g"],$bcolor["b"]);
-$border_col = imagecolorallocate($image, $border["r"],$border["g"],$border["b"]);
-
-if ($random_text_color)
-{
-  do 
-  {
-     $selcolor = mt_rand(0,256*256*256);
-  } while ( cpcff_similarColors(cpcff_decodeColor($selcolor), $bcolor) );
-  $tcolor = cpcff_decodeColor($selcolor);
-}    
-
-$text_col = imagecolorallocate($image, $tcolor["r"],$tcolor["g"],$tcolor["b"]);   
-
-switch (@$_GET["font"]) {
+$font_param = ( isset($_GET["font"]) && is_string($_GET["font"]) ) ? $_GET["font"] : '';
+switch ($font_param) {
     case "font-2.ttf":
     case "font2":
         $selected_font = "font-2.ttf";
@@ -145,14 +127,14 @@ $cellWidth = $availableWidth / $totalChars;
 
 // 2. Decorative Background Noise
 for ($i = 0; $i < 6; $i++) {
-    $shapeAlpha = imagecolorallocatealpha($image, rand(220, 245), rand(220, 245), rand(220, 245), 90);
-    imagefilledellipse($image, rand(0, $imgX), rand(0, $imgY), rand(20, $imgX), rand(20, $imgY), $shapeAlpha);
+    $shapeAlpha = imagecolorallocatealpha($image, wp_rand(220, 245), wp_rand(220, 245), wp_rand(220, 245), 90);
+    imagefilledellipse($image, wp_rand(0, $imgX), wp_rand(0, $imgY), wp_rand(20, $imgX), wp_rand(20, $imgY), $shapeAlpha);
 }
 
 // 3. Render Characters with Safe Positioning
 foreach ($charArray as $i => $char) {
-    $fontSize = rand($min_size, $max_size);
-    $angle = rand(-10, 10);
+    $fontSize = wp_rand($min_size, $max_size);
+    $angle = wp_rand(-10, 10);
     
     $bbox = imagettfbbox($fontSize, $angle, $font, $char);
     
@@ -164,20 +146,20 @@ foreach ($charArray as $i => $char) {
     $x = $leftPadding + ($i * $cellWidth) + ($cellWidth - $charWidth) / 2;
     
     // Y = Centered vertically with a slight random jitter for modern feel
-    $y = ($imgY / 2) + ($charHeight / 2) - rand(-2, 2);
+    $y = ($imgY / 2) + ($charHeight / 2) - wp_rand(-2, 2);
 
-    $textColor = imagecolorallocatealpha($image, rand(40, 70), rand(40, 70), rand(80, 110), 0);
+    $textColor = imagecolorallocatealpha($image, wp_rand(40, 70), wp_rand(40, 70), wp_rand(80, 110), 0);
     
-    imagettftext($image, $fontSize, $angle, $x, $y, $textColor, $font, $char);
+    imagettftext($image, $fontSize, $angle, (int) round($x), (int) round($y), $textColor, $font, $char);
 }
 
 // 4. Fine Grain Noise
 for ($i = 0; $i < $noise; $i++) {
-    $noiseColor = imagecolorallocatealpha($image, 80, 80, 80, rand(90, 110));
-    $x1 = rand(0, $imgX);
-    $y1 = rand(0, $imgY);
+    $noiseColor = imagecolorallocatealpha($image, 80, 80, 80, wp_rand(90, 110));
+    $x1 = wp_rand(0, $imgX);
+    $y1 = wp_rand(0, $imgY);
     // Using noiselength to define the sprawl of the noise dots/lines
-    imageline($image, $x1, $y1, $x1 + rand(1, $noiselength), $y1 + rand(1, $noiselength), $noiseColor);
+    imageline($image, $x1, $y1, $x1 + wp_rand(1, $noiselength), $y1 + wp_rand(1, $noiselength), $noiseColor);
 }
 
 // 5. Border and Output

@@ -187,6 +187,26 @@ else if (isset($_POST["cp_cfte_abilities_action"]))
         }
     }
 }
+else if (isset($_POST["cp_cfte_ai_engine_action"]))
+{
+    $cfte_active_tab = 'tools';
+    if ( ! current_user_can( 'manage_options' ) ) {
+        $error_message = __( 'You do not have sufficient permissions to modify AI Models & Fallback settings.', 'contact-form-to-email' );
+    } else {
+        $ai_engine_nonce_post = isset($_POST['cfte_ai_engine_nonce']) ? sanitize_text_field(wp_unslash($_POST['cfte_ai_engine_nonce'])) : '';
+        if ( ! wp_verify_nonce( $ai_engine_nonce_post, 'cfte_update_ai_engine_settings' ) ) {
+            echo 'Error: Form cannot be authenticated (nonce failed). Please contact our <a href="https://form2email.dwbooster.com/contact-us">support service</a> for verification and solution. Thank you.';
+            return;
+        }
+        if ( class_exists( 'CP_ContactFormToEmail_AI_Engine' ) ) {
+            CP_ContactFormToEmail_AI_Engine::save_settings( $_POST );
+        }
+        if ( class_exists( 'CP_ContactFormToEmail_AI_Chat' ) ) {
+            CP_ContactFormToEmail_AI_Chat::save_sitewide_settings( $_POST );
+        }
+        $message = __( 'AI Models, Fallback & Site-Wide Assistant settings updated.', 'contact-form-to-email' );
+    }
+}
 
 if (isset($_GET["confirm"]))
     $message = __('Settings updated', 'contact-form-to-email');
@@ -195,6 +215,8 @@ $nonce           = wp_create_nonce( 'cfte_update_actions_plist' );
 $quickstart_nonce = wp_create_nonce( 'cfte_quickstart_nonce' );
 $privacy_nonce    = wp_create_nonce( 'cfte_update_privacy_settings' );
 $abilities_nonce  = wp_create_nonce( 'cfte_update_abilities_settings' );
+$ai_engine_nonce  = wp_create_nonce( 'cfte_update_ai_engine_settings' );
+$ai_diag_nonce    = wp_create_nonce( 'cfte_ai_diag_nonce' );
 $myrows          = $wpdb->get_results( "SELECT * FROM ".$wpdb->prefix.$this->table_items );
 $first_form_id   = ! empty( $myrows ) ? intval( $myrows[0]->id ) : 1;
 
@@ -819,6 +841,422 @@ function cfteDismissQuickstart() {
             ? CP_ContactFormToEmail_Abilities::get_abilities_catalog()
             : array();
         ?>
+
+        <?php
+        $ai_engine_settings = class_exists( 'CP_ContactFormToEmail_AI_Engine' )
+            ? CP_ContactFormToEmail_AI_Engine::get_settings()
+            : array(
+                'reply_engine'        => 'pollinations',
+                'primary_provider'    => '',
+                'primary_model'       => '',
+                'fallback1_provider'  => '',
+                'fallback1_model'     => '',
+                'fallback2_provider'  => '',
+                'fallback2_model'     => '',
+                'allow_auto_fallback' => true,
+                'cooldown_seconds'    => 180,
+            );
+        $ai_engine_env = class_exists( 'CP_ContactFormToEmail_AI_Engine' )
+            ? CP_ContactFormToEmail_AI_Engine::get_environment_status()
+            : array(
+                'wp_ai_available'          => false,
+                'text_supported'           => false,
+                'has_configured_connector' => false,
+                'configured_count'         => 0,
+                'configured_names'         => array(),
+                'providers'                => array(),
+                'prevent_prompt_active'    => false,
+                'connectors_url'           => admin_url( 'options-connectors.php' ),
+                'recent_failovers'         => array(),
+                'recent_failover_count'    => 0,
+                'active_cooldowns'         => array(),
+            );
+        $ai_cooldown_minutes = max( 1, intval( round( intval( $ai_engine_settings['cooldown_seconds'] ) / 60 ) ) );
+        ?>
+
+        <!-- AI Models, Fallback Chain & Diagnostics (WordPress 7.0+ AI Client) Card -->
+        <div id="metabox_ai_engine" class="cfte-card">
+            <div class="cfte-card-header">
+                <div>
+                    <h3 style="margin:0;font-size:16px;font-weight:700;">✨ <?php esc_html_e( 'AI Models, Reply Engine & Diagnostics (WordPress 7.0+)', 'contact-form-to-email' ); ?></h3>
+                    <p class="cfte-card-desc"><?php esc_html_e( 'Control which AI service powers Contact Form Email, configure resilient primary/fallback models via WordPress Settings → Connectors, and run live status diagnostics for AI and external channel bridges.', 'contact-form-to-email' ); ?></p>
+                </div>
+                <div class="cfte-inline-row">
+                    <span class="cfte-badge" style="<?php echo ! empty( $ai_engine_env['wp_ai_available'] ) ? 'background:#dcfce7;color:#166534;' : 'background:#fef3c7;color:#92400e;'; ?>">
+                        <?php echo ! empty( $ai_engine_env['wp_ai_available'] ) ? '✅ ' . esc_html__( 'WP 7.0+ AI Client Active', 'contact-form-to-email' ) : 'ℹ️ ' . esc_html__( 'Requires WP 7.0+', 'contact-form-to-email' ); ?>
+                    </span>
+                    <?php if ( ! empty( $ai_engine_env['wp_ai_available'] ) ) : ?>
+                        <span class="cfte-badge" style="<?php echo ! empty( $ai_engine_env['text_supported'] ) ? 'background:#dcfce7;color:#166534;' : 'background:#fee2e2;color:#991b1b;'; ?>">
+                            <?php
+                            if ( ! empty( $ai_engine_env['text_supported'] ) ) {
+                                echo '🔌 ' . sprintf(
+                                    /* translators: %d: number of configured connectors */
+                                    esc_html( _n( '%d Connector Ready', '%d Connectors Ready', max( 1, intval( $ai_engine_env['configured_count'] ) ), 'contact-form-to-email' ) ),
+                                    max( 1, intval( $ai_engine_env['configured_count'] ) )
+                                );
+                            } else {
+                                echo '⚠️ ' . esc_html__( 'No Connector Configured', 'contact-form-to-email' );
+                            }
+                            ?>
+                        </span>
+                        <?php if ( $can_manage_privacy ) : ?>
+                            <a href="<?php echo esc_url( $ai_engine_env['connectors_url'] ); ?>" class="cfte-btn cfte-btn-secondary">
+                                🔑 <?php esc_html_e( 'Settings → Connectors', 'contact-form-to-email' ); ?>
+                            </a>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="cfte-card-body">
+                <?php if ( ! $can_manage_privacy ) : ?>
+                    <div class="cfte-alert cfte-alert-info" style="margin:0;">
+                        <span>ℹ️</span>
+                        <div><?php esc_html_e( 'Only site administrators (manage_options capability) can configure AI model fallback settings or run AI & bridge diagnostics.', 'contact-form-to-email' ); ?></div>
+                    </div>
+                <?php else : ?>
+
+                <?php if ( empty( $ai_engine_env['wp_ai_available'] ) ) : ?>
+                    <div class="cfte-alert cfte-alert-info" style="margin-top:0;">
+                        <span>ℹ️</span>
+                        <div>
+                            <strong><?php esc_html_e( 'WordPress 7.0+ Required for Core AI Connectors:', 'contact-form-to-email' ); ?></strong>
+                            <?php esc_html_e( 'Your site is running an older version of WordPress. Native AI Connectors, model fallback chains, and upcoming AI FAQ features activate automatically on WordPress 7.0+. Your existing Admin AI Reply Assistant (text.pollinations.ai) continues working normally.', 'contact-form-to-email' ); ?>
+                        </div>
+                    </div>
+                <?php elseif ( empty( $ai_engine_env['text_supported'] ) ) : ?>
+                    <div class="cfte-alert cfte-alert-warning" style="margin-top:0;">
+                        <span>🔑</span>
+                        <div>
+                            <strong><?php esc_html_e( 'No AI Connector Configured Yet:', 'contact-form-to-email' ); ?></strong>
+                            <?php esc_html_e( 'Contact Form Email uses WordPress core\'s native AI Client instead of storing separate API keys. Install any official AI provider plugin (OpenAI, Anthropic, Google, etc.) and enter your credential under', 'contact-form-to-email' ); ?>
+                            <a href="<?php echo esc_url( $ai_engine_env['connectors_url'] ); ?>" style="font-weight:700;"><?php esc_html_e( 'Settings → Connectors', 'contact-form-to-email' ); ?></a>.
+                        </div>
+                    </div>
+                <?php endif; ?>
+
+                <form name="cfte_ai_engine_settings_form" action="" method="post">
+                    <input type="hidden" name="cfte_ai_engine_nonce" value="<?php echo esc_attr( $ai_engine_nonce ); ?>" />
+                    <input type="hidden" name="cp_cfte_ai_engine_action" value="save" />
+
+                    <div class="cfte-grid-3">
+                        <div class="cfte-field">
+                            <label for="cfte_ai_reply_engine"><?php esc_html_e( 'Default Admin Reply AI Service:', 'contact-form-to-email' ); ?></label>
+                            <select id="cfte_ai_reply_engine" name="cfte_ai_reply_engine">
+                                <option value="wp_ai" <?php selected( $ai_engine_settings['reply_engine'], 'wp_ai' ); ?> <?php disabled( empty( $ai_engine_env['wp_ai_available'] ) ); ?>>
+                                    <?php esc_html_e( 'WordPress AI Connectors & Fallback Chain (WP 7.0+)', 'contact-form-to-email' ); ?>
+                                </option>
+                                <option value="pollinations" <?php selected( $ai_engine_settings['reply_engine'], 'pollinations' ); ?>>
+                                    <?php esc_html_e( 'Free Keyless AI (text.pollinations.ai)', 'contact-form-to-email' ); ?>
+                                </option>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e( 'Editors can also switch between configured WordPress AI and Free Keyless AI directly inside the Messages Reply modal.', 'contact-form-to-email' ); ?></span>
+                        </div>
+
+                        <div class="cfte-field">
+                            <label for="cfte_ai_allow_auto_fallback"><?php esc_html_e( 'Final Auto-Selection Fallback:', 'contact-form-to-email' ); ?></label>
+                            <select id="cfte_ai_allow_auto_fallback" name="cfte_ai_allow_auto_fallback">
+                                <option value="1" <?php selected( $ai_engine_settings['allow_auto_fallback'], true ); ?>><?php esc_html_e( 'Enabled — let WordPress pick any healthy model if all slots fail (Recommended)', 'contact-form-to-email' ); ?></option>
+                                <option value="0" <?php selected( $ai_engine_settings['allow_auto_fallback'], false ); ?>><?php esc_html_e( 'Strict — only use the specific slots configured below', 'contact-form-to-email' ); ?></option>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e( 'Prevents downtime when high-demand models return 429 rate-limit or 503 overload errors.', 'contact-form-to-email' ); ?></span>
+                        </div>
+
+                        <div class="cfte-field">
+                            <label for="cfte_ai_cooldown_minutes"><?php esc_html_e( 'Degraded Model Cooldown (minutes):', 'contact-form-to-email' ); ?></label>
+                            <input type="number" id="cfte_ai_cooldown_minutes" name="cfte_ai_cooldown_minutes" min="1" max="30" value="<?php echo intval( $ai_cooldown_minutes ); ?>" />
+                            <span class="cfte-help"><?php esc_html_e( 'When a model is overloaded or rate-limited, traffic skips directly to the next fallback slot for this many minutes.', 'contact-form-to-email' ); ?></span>
+                        </div>
+                    </div>
+
+                    <?php if ( ! empty( $ai_engine_env['wp_ai_available'] ) ) : ?>
+                    <div class="cfte-section-divider" style="margin-top:20px;">
+                        <h4><?php esc_html_e( 'Ordered Model Fallback Chain (High-Demand Resilience)', 'contact-form-to-email' ); ?></h4>
+                    </div>
+
+                    <datalist id="cfte-ai-model-suggestions">
+                        <option value="gemini-3.5-flash-lite"></option>
+                        <option value="gemini-helium"></option>
+                        <option value="gemini-4-neon"></option>
+                        <option value="gemini-4-carbon"></option>
+                        <option value="gpt-6-luna"></option>
+                        <option value="gpt-6.1-terra"></option>
+                        <option value="gpt-6.2-sol"></option>
+                        <option value="claude-haiku-4-5"></option>
+                        <option value="claude-sonnet-4-6"></option>
+                    </datalist>
+
+                    <?php
+                    $slot_defs = array(
+                        array(
+                            'badge'       => __( '1. Primary Model', 'contact-form-to-email' ),
+                            'desc'        => __( 'Preferred model used first. Leave all slots blank for fast Smart Defaults (e.g., Google: gemini-3.5-flash-lite → gemini-helium → gemini-4-carbon).', 'contact-form-to-email' ),
+                            'prov_field'  => 'cfte_ai_primary_provider',
+                            'model_field' => 'cfte_ai_primary_model',
+                            'prov_val'    => $ai_engine_settings['primary_provider'],
+                            'model_val'   => $ai_engine_settings['primary_model'],
+                            'placeholder' => 'e.g., gemini-3.5-flash-lite or gpt-6-luna',
+                        ),
+                        array(
+                            'badge'       => __( '2. Fallback #1 (Fast / Balanced)', 'contact-form-to-email' ),
+                            'desc'        => __( 'Used automatically if Primary is overloaded, restricted, or unavailable.', 'contact-form-to-email' ),
+                            'prov_field'  => 'cfte_ai_fallback1_provider',
+                            'model_field' => 'cfte_ai_fallback1_model',
+                            'prov_val'    => $ai_engine_settings['fallback1_provider'],
+                            'model_val'   => $ai_engine_settings['fallback1_model'],
+                            'placeholder' => 'e.g., gemini-helium or claude-haiku-4-5',
+                        ),
+                        array(
+                            'badge'       => __( '3. Fallback #2 (Backup Model / Provider)', 'contact-form-to-email' ),
+                            'desc'        => __( 'Secondary safety net across an alternate model or different provider.', 'contact-form-to-email' ),
+                            'prov_field'  => 'cfte_ai_fallback2_provider',
+                            'model_field' => 'cfte_ai_fallback2_model',
+                            'prov_val'    => $ai_engine_settings['fallback2_provider'],
+                            'model_val'   => $ai_engine_settings['fallback2_model'],
+                            'placeholder' => 'e.g., gemini-4-carbon or gpt-6.1-terra',
+                        ),
+                    );
+                    ?>
+
+                    <div class="cfte-ai-chain-grid">
+                        <?php foreach ( $slot_defs as $sdef ) : ?>
+                        <div class="cfte-ai-slot">
+                            <div class="cfte-ai-slot-title"><?php echo esc_html( $sdef['badge'] ); ?></div>
+                            <p class="cfte-ai-slot-desc"><?php echo esc_html( $sdef['desc'] ); ?></p>
+
+                            <div class="cfte-field" style="margin-bottom:10px;">
+                                <label for="<?php echo esc_attr( $sdef['prov_field'] ); ?>"><?php esc_html_e( 'Provider:', 'contact-form-to-email' ); ?></label>
+                                <select id="<?php echo esc_attr( $sdef['prov_field'] ); ?>" name="<?php echo esc_attr( $sdef['prov_field'] ); ?>">
+                                    <option value=""><?php esc_html_e( 'Auto — Any Configured Connector', 'contact-form-to-email' ); ?></option>
+                                    <?php
+                                    $listed_prov_ids = array();
+                                    foreach ( $ai_engine_env['providers'] as $prov ) :
+                                        $listed_prov_ids[] = $prov['id'];
+                                        $prov_label = $prov['name'] . ( ! empty( $prov['configured'] ) ? '' : ' (' . __( 'Not configured', 'contact-form-to-email' ) . ')' );
+                                    ?>
+                                        <option value="<?php echo esc_attr( $prov['id'] ); ?>" <?php selected( $sdef['prov_val'], $prov['id'] ); ?>>
+                                            <?php echo esc_html( $prov_label ); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                    <?php if ( $sdef['prov_val'] !== '' && ! in_array( $sdef['prov_val'], $listed_prov_ids, true ) ) : ?>
+                                        <option value="<?php echo esc_attr( $sdef['prov_val'] ); ?>" selected="selected">
+                                            <?php echo esc_html( $sdef['prov_val'] . ' (' . __( 'Saved', 'contact-form-to-email' ) . ')' ); ?>
+                                        </option>
+                                    <?php endif; ?>
+                                </select>
+                            </div>
+
+                            <div class="cfte-field">
+                                <label for="<?php echo esc_attr( $sdef['model_field'] ); ?>"><?php esc_html_e( 'Model ID (optional):', 'contact-form-to-email' ); ?></label>
+                                <input type="text"
+                                       id="<?php echo esc_attr( $sdef['model_field'] ); ?>"
+                                       name="<?php echo esc_attr( $sdef['model_field'] ); ?>"
+                                       list="cfte-ai-model-suggestions"
+                                       value="<?php echo esc_attr( $sdef['model_val'] ); ?>"
+                                       placeholder="<?php echo esc_attr( $sdef['placeholder'] ); ?>" />
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php
+                    $sw_settings = class_exists( 'CP_ContactFormToEmail_AI_Chat' )
+                        ? CP_ContactFormToEmail_AI_Chat::get_sitewide_settings()
+                        : array( 'form_id' => 0, 'handoff_mode' => 'drawer', 'contact_page_url' => '', 'exclude_pages' => '' );
+                    $ai_chat_stats = class_exists( 'CP_ContactFormToEmail_AI_Chat' )
+                        ? CP_ContactFormToEmail_AI_Chat::get_stats()
+                        : array( 'turns' => 0, 'deflected' => 0, 'handoffs' => 0 );
+                    ?>
+                    <div class="cfte-section-divider" style="margin-top:24px;">
+                        <h4><?php esc_html_e( 'Site-Wide Floating AI Assistant (All Frontend Pages)', 'contact-form-to-email' ); ?></h4>
+                    </div>
+
+                    <div class="cfte-grid-2">
+                        <div class="cfte-field">
+                            <label for="cfte_ai_sitewide_form_id"><?php esc_html_e( 'Site-Wide Floating Button Form:', 'contact-form-to-email' ); ?></label>
+                            <select id="cfte_ai_sitewide_form_id" name="cfte_ai_sitewide_form_id">
+                                <option value="0" <?php selected( intval( $sw_settings['form_id'] ), 0 ); ?>>
+                                    <?php esc_html_e( 'Disabled — show AI Assistant only on pages containing the form (default)', 'contact-form-to-email' ); ?>
+                                </option>
+                                <?php foreach ( $myrows as $f_item ) :
+                                    $f_cfg = class_exists( 'CP_ContactFormToEmail_AI_Chat' )
+                                        ? CP_ContactFormToEmail_AI_Chat::parse_form_config( isset( $f_item->ai_faq_config ) ? $f_item->ai_faq_config : '' )
+                                        : array( 'enabled' => false );
+                                    $f_state = ! empty( $f_cfg['enabled'] )
+                                        ? __( 'AI Assistant ON', 'contact-form-to-email' )
+                                        : __( 'Enable AI Assistant in Form → Step 7 first', 'contact-form-to-email' );
+                                ?>
+                                    <option value="<?php echo intval( $f_item->id ); ?>" <?php selected( intval( $sw_settings['form_id'] ), intval( $f_item->id ) ); ?>>
+                                        <?php echo esc_html( '#' . intval( $f_item->id ) . ' — ' . $f_item->form_name . ' (' . $f_state . ')' ); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e( 'Displays the chosen form\'s floating AI launcher across your website (automatically deduplicated on pages that already embed that form).', 'contact-form-to-email' ); ?></span>
+                        </div>
+
+                        <div class="cfte-field">
+                            <label for="cfte_ai_sitewide_handoff_mode"><?php esc_html_e( 'Human Handoff Mode (on pages without the form):', 'contact-form-to-email' ); ?></label>
+                            <select id="cfte_ai_sitewide_handoff_mode" name="cfte_ai_sitewide_handoff_mode" onchange="cfteToggleSitewideContactUrl(this.value);">
+                                <option value="drawer" <?php selected( $sw_settings['handoff_mode'], 'drawer' ); ?>>
+                                    <?php esc_html_e( 'Built-in In-Drawer Contact Form (Recommended — visitor stays on page)', 'contact-form-to-email' ); ?>
+                                </option>
+                                <option value="redirect" <?php selected( $sw_settings['handoff_mode'], 'redirect' ); ?>>
+                                    <?php esc_html_e( 'Redirect to Contact Page URL (auto-fills full form via sessionStorage)', 'contact-form-to-email' ); ?>
+                                </option>
+                            </select>
+                            <span class="cfte-help"><?php esc_html_e( 'In-Drawer mode submits straight into Messages & triggers emails while honoring GDPR/Zero-Storage settings. Redirect mode transfers the chat summary with zero cookies.', 'contact-form-to-email' ); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="cfte-grid-2" style="margin-top:14px;">
+                        <div class="cfte-field" id="cfte_sitewide_contact_url_wrap">
+                            <label for="cfte_ai_sitewide_contact_url"><?php esc_html_e( 'Contact Page URL (used for Redirect mode / Classic Captcha forms):', 'contact-form-to-email' ); ?></label>
+                            <input type="text" id="cfte_ai_sitewide_contact_url" name="cfte_ai_sitewide_contact_url" value="<?php echo esc_attr( $sw_settings['contact_page_url'] ); ?>" placeholder="<?php echo esc_attr( home_url( '/contact/' ) ); ?>" />
+                            <span class="cfte-help"><?php esc_html_e( 'Optional when using In-Drawer mode. Required if you select Redirect mode.', 'contact-form-to-email' ); ?></span>
+                        </div>
+
+                        <div class="cfte-field">
+                            <label for="cfte_ai_sitewide_exclude_pages"><?php esc_html_e( 'Exclude Pages / URL Paths (optional):', 'contact-form-to-email' ); ?></label>
+                            <input type="text" id="cfte_ai_sitewide_exclude_pages" name="cfte_ai_sitewide_exclude_pages" value="<?php echo esc_attr( $sw_settings['exclude_pages'] ); ?>" placeholder="<?php esc_attr_e( 'e.g., cart, checkout, 42', 'contact-form-to-email' ); ?>" />
+                            <span class="cfte-help"><?php esc_html_e( 'Comma-separated Page IDs or URL slugs where the floating button should stay hidden.', 'contact-form-to-email' ); ?></span>
+                        </div>
+                    </div>
+
+                    <?php if ( $ai_chat_stats['turns'] > 0 || $ai_chat_stats['handoffs'] > 0 ) : ?>
+                    <div class="cfte-subbox" style="margin-top:14px;padding:10px 14px;font-size:12.5px;color:var(--cfte-text-muted);">
+                        <strong>📊 <?php esc_html_e( 'AI Assistant Activity (Anonymous Counters):', 'contact-form-to-email' ); ?></strong>
+                        <?php
+                        echo ' ' . esc_html(
+                            sprintf(
+                                /* translators: 1: total AI answers, 2: deflected answers, 3: human handoff submissions */
+                                __( '%1$d AI answers · %2$d deflected without escalation · %3$d human handoff submissions.', 'contact-form-to-email' ),
+                                intval( $ai_chat_stats['turns'] ),
+                                intval( $ai_chat_stats['deflected'] ),
+                                intval( $ai_chat_stats['handoffs'] )
+                            )
+                        );
+                        ?>
+                    </div>
+                    <?php endif; ?>
+
+                    <script type="text/javascript">
+                    function cfteToggleSitewideContactUrl(mode) {
+                        var input = document.getElementById('cfte_ai_sitewide_contact_url');
+                        if (input) {
+                            input.required = (mode === 'redirect' && document.getElementById('cfte_ai_sitewide_form_id') && document.getElementById('cfte_ai_sitewide_form_id').value !== '0');
+                        }
+                    }
+                    </script>
+
+                    <div class="cfte-inline-row" style="justify-content:space-between;margin-top:16px;">
+                        <span class="cfte-help">
+                            <?php
+                            if ( ! empty( $ai_engine_env['active_cooldowns'] ) || ! empty( $ai_engine_env['recent_failover_count'] ) ) {
+                                echo esc_html(
+                                    sprintf(
+                                        /* translators: 1: active cooldown count, 2: recent failovers */
+                                        __( 'Runtime telemetry: %1$d active cooldown(s), %2$d automatic failover(s) in the last 24h.', 'contact-form-to-email' ),
+                                        count( $ai_engine_env['active_cooldowns'] ),
+                                        intval( $ai_engine_env['recent_failover_count'] )
+                                    )
+                                );
+                            } else {
+                                esc_html_e( 'Tip: Enter any provider model slug directly — you are never locked to a hardcoded list when providers release or retire models.', 'contact-form-to-email' );
+                            }
+                            ?>
+                        </span>
+                        <div class="cfte-inline-row">
+                            <?php if ( ! empty( $ai_engine_env['active_cooldowns'] ) ) : ?>
+                            <button type="button" id="cfte-clear-cooldowns-btn" class="cfte-btn cfte-btn-secondary">
+                                🔄 <?php esc_html_e( 'Reset Cooldowns', 'contact-form-to-email' ); ?>
+                            </button>
+                            <?php endif; ?>
+                            <button type="submit" class="cfte-btn cfte-btn-primary">
+                                💾 <?php esc_html_e( 'Save AI Settings', 'contact-form-to-email' ); ?>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- AI & External Channel Bridges Diagnostic Panel -->
+                <div class="cfte-subbox" style="margin-top:20px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+                        <div>
+                            <strong style="font-size:13.5px;display:block;">🩺 <?php esc_html_e( 'AI & External Channel Bridges Diagnostic', 'contact-form-to-email' ); ?></strong>
+                            <span class="cfte-help"><?php esc_html_e( 'Verify WordPress AI Connectors, send a low-token probe to each configured primary/fallback model, and check connected external channel bridges (e.g., WhatsApp / Webhooks when active).', 'contact-form-to-email' ); ?></span>
+                            <label style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:500;cursor:pointer;">
+                                <input type="checkbox" id="cfte-diag-test-pollinations" value="1" <?php checked( $ai_engine_settings['reply_engine'], 'pollinations' ); ?> />
+                                <?php esc_html_e( 'Also test Free Keyless AI (text.pollinations.ai) connectivity', 'contact-form-to-email' ); ?>
+                            </label>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span id="cfte-ai-diag-loader" class="spinner" style="float:none;margin:0;"></span>
+                            <button id="cfte-run-ai-diag-btn" type="button" class="cfte-btn cfte-btn-soft">
+                                🔍 <?php esc_html_e( 'Run AI & Bridges Diagnostic', 'contact-form-to-email' ); ?>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="cfte-ai-diag-results" style="margin-top:16px;display:none;"></div>
+                </div>
+
+                <script type="text/javascript">
+                jQuery(function($) {
+                    $('#cfte-run-ai-diag-btn').on('click', function(e) {
+                        e.preventDefault();
+                        var $btn     = $(this);
+                        var $loader  = $('#cfte-ai-diag-loader');
+                        var $results = $('#cfte-ai-diag-results');
+                        var testPoll = $('#cfte-diag-test-pollinations').is(':checked') ? '1' : '0';
+
+                        $btn.prop('disabled', true);
+                        $loader.addClass('is-active');
+                        $results.hide();
+
+                        $.post(ajaxurl, {
+                            action: 'cfte_run_ai_diagnostic',
+                            nonce: '<?php echo esc_js( $ai_diag_nonce ); ?>',
+                            test_pollinations: testPoll
+                        }, function(response) {
+                            $btn.prop('disabled', false);
+                            $loader.removeClass('is-active');
+                            if (response && response.success && response.data && response.data.html) {
+                                $results.html(response.data.html).fadeIn();
+                            } else {
+                                var errText = (response && response.data) ? response.data : '<?php echo esc_js( __( 'Diagnostic failed to execute.', 'contact-form-to-email' ) ); ?>';
+                                $results.html('<div class="cfte-alert cfte-alert-warning"><span>⚠️</span><div>' + $('<div>').text(errText).html() + '</div></div>').fadeIn();
+                            }
+                        }).fail(function() {
+                            $btn.prop('disabled', false);
+                            $loader.removeClass('is-active');
+                            $results.html('<div class="cfte-alert cfte-alert-warning"><span>⚠️</span><div><?php echo esc_js( __( 'Server error while running AI diagnostics.', 'contact-form-to-email' ) ); ?></div></div>').fadeIn();
+                        });
+                    });
+
+                    $('#cfte-clear-cooldowns-btn').on('click', function(e) {
+                        e.preventDefault();
+                        var $btn = $(this);
+                        $btn.prop('disabled', true);
+                        $.post(ajaxurl, {
+                            action: 'cfte_clear_ai_cooldowns',
+                            nonce: '<?php echo esc_js( $ai_diag_nonce ); ?>'
+                        }, function(response) {
+                            $btn.prop('disabled', false);
+                            if (response && response.success) {
+                                alert(response.data.message);
+                                location.reload();
+                            } else {
+                                alert((response && response.data) ? response.data : 'Could not reset cooldowns.');
+                            }
+                        }).fail(function() {
+                            $btn.prop('disabled', false);
+                            alert('Request failed.');
+                        });
+                    });
+                });
+                </script>
+                <?php endif; ?>
+            </div>
+        </div>
 
         <!-- AI & MCP Integration (WordPress Abilities API) Card -->
         <div id="metabox_abilities_mcp" class="cfte-card">

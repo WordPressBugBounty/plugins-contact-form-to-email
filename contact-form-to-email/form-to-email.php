@@ -3,7 +3,7 @@
 Plugin Name: Contact Form Email
 Plugin URI: https://form2email.dwbooster.com/download
 Description: Contact form that sends the data to email and also to a database list and CSV file.
-Version: 1.3.80
+Version: 1.3.81
 Author: CodePeople
 Author URI: https://form2email.dwbooster.com
 Text Domain: contact-form-to-email
@@ -13,7 +13,7 @@ License: GPLv2
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 if (!defined('CP_CFEMAIL_AUTH_INCLUDE')) define('CP_CFEMAIL_AUTH_INCLUDE',true);
-if (!defined('CP_CFEMAIL_VERSION')) define('CP_CFEMAIL_VERSION', '1.3.80');
+if (!defined('CP_CFEMAIL_VERSION')) define('CP_CFEMAIL_VERSION', '1.3.81');
 
 define('CP_CFEMAIL_DEFER_SCRIPTS_LOADING', (get_option('CP_CFTE_LOAD_SCRIPTS',"1") == "1"?true:false));
 
@@ -63,8 +63,14 @@ include_once dirname( __FILE__ ) . '/classes/cp-base-class.inc.php';
 include_once dirname( __FILE__ ) . '/cp-main-class.inc.php';
 include_once dirname( __FILE__ ) . '/classes/cp-privacy.inc.php';
 include_once dirname( __FILE__ ) . '/classes/cp-abilities.inc.php';
+include_once dirname( __FILE__ ) . '/classes/cp-ai-engine.inc.php';
+include_once dirname( __FILE__ ) . '/classes/cp-ai-chat.inc.php';
 
 $cp_cfte_plugin = new CP_ContactFormToEmail;
+$cp_cfte_ai_engine = new CP_ContactFormToEmail_AI_Engine( $cp_cfte_plugin );
+$cp_cfte_plugin->ai_engine = $cp_cfte_ai_engine;
+$cp_cfte_ai_chat = new CP_ContactFormToEmail_AI_Chat( $cp_cfte_plugin );
+$cp_cfte_plugin->ai_chat = $cp_cfte_ai_chat;
 $cp_cfte_privacy = new CP_ContactFormToEmail_Privacy( $cp_cfte_plugin );
 $cp_cfte_abilities = new CP_ContactFormToEmail_Abilities( $cp_cfte_plugin );
 
@@ -127,10 +133,17 @@ if ( is_admin() ) {
     add_action('wp_ajax_run_email_diagnostic',  array($cp_cfte_plugin, 'handle_email_diagnostic_ajax') );
 
     add_action( 'wp_ajax_cfte_toggle_ai_reply', array( $cp_cfte_plugin, 'handle_toggle_ai_reply_ajax' ) );
+    add_action( 'wp_ajax_cfte_set_ai_reply_engine', array( $cp_cfte_plugin, 'handle_set_ai_reply_engine_ajax' ) );
     add_action('wp_ajax_cfte_generate_ai_reply', array($cp_cfte_plugin, 'handle_generate_ai_reply_ajax') );
+    add_action( 'wp_ajax_cfte_run_ai_diagnostic', array( $cp_cfte_ai_engine, 'handle_run_ai_diagnostic_ajax' ) );
+    add_action( 'wp_ajax_cfte_clear_ai_cooldowns', array( $cp_cfte_ai_engine, 'handle_clear_cooldowns_ajax' ) );
     add_action('wp_ajax_cfte_send_reply', array($cp_cfte_plugin, 'handle_send_reply_ajax') );
     add_action('wp_ajax_cfte_get_nonce', array($cp_cfte_plugin, 'handle_get_nonce_ajax') );
     add_action('wp_ajax_nopriv_cfte_get_nonce', array($cp_cfte_plugin, 'handle_get_nonce_ajax') );
+    add_action( 'wp_ajax_cfte_ai_chat', array( $cp_cfte_ai_chat, 'handle_chat_ajax_request' ) );
+    add_action( 'wp_ajax_nopriv_cfte_ai_chat', array( $cp_cfte_ai_chat, 'handle_chat_ajax_request' ) );
+    add_action( 'wp_ajax_cfte_ai_handoff', array( $cp_cfte_ai_chat, 'handle_handoff_ajax_request' ) );
+    add_action( 'wp_ajax_nopriv_cfte_ai_handoff', array( $cp_cfte_ai_chat, 'handle_handoff_ajax_request' ) );
     add_action('wp_ajax_cfte_dismiss_quickstart', array($cp_cfte_plugin, 'handle_dismiss_quickstart_ajax') );
 } else {    
     add_shortcode( $cp_cfte_plugin->shorttag, array($cp_cfte_plugin, 'filter_content') );    
@@ -220,6 +233,7 @@ function cfte_plugin_apphourbk_exclude_js_from_combination( $exclude_list ) {
     $exclude_list[] = 'cp_contactformtoemail_validate_script';
     $exclude_list[] = 'cp_contactformtoemail_builder_script';
     $exclude_list[] = 'cp_contactformtoemail_customjs';
+    $exclude_list[] = 'cfte-ai-chat-script';
     return $exclude_list;
 }
 
@@ -229,5 +243,6 @@ add_filter( 'sgo_js_minify_exclude', 'cfte_plugin_apphourbk_exclude_js_from_mini
     $exclude_list[] = 'cp_contactformtoemail_validate_script';
     $exclude_list[] = 'cp_contactformtoemail_builder_script';
     $exclude_list[] = 'cp_contactformtoemail_customjs';
+    $exclude_list[] = 'cfte-ai-chat-script';
     return $exclude_list;
 }

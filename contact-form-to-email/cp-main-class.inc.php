@@ -21,6 +21,8 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     public $postEditURL = '';
     public $postStatus = 'publish';
     public $publishError = '';
+    public $ai_engine = null;
+    public $ai_chat = null;
     
     protected $tags_allowed = array(
                                   'a' => array(
@@ -130,6 +132,7 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                  cv_background VARCHAR(20) DEFAULT '' NOT NULL,
                  cv_border VARCHAR(20) DEFAULT '' NOT NULL,
                  cv_text_enter_valid_captcha text,
+                 ai_faq_config mediumtext,
 
                  UNIQUE KEY id (id)
             ) ".$charset_collate.";";
@@ -197,7 +200,11 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     public function ensure_form_table_columns() {
         global $wpdb;
 
-        if ( false == get_option( 'CFTE_ONE_TIME_2UPDATE', false ) || false == get_option( 'CFTE_SCHEMA_CHECK_1378', false ) ) {
+        if (
+            false == get_option( 'CFTE_ONE_TIME_2UPDATE', false ) ||
+            false == get_option( 'CFTE_SCHEMA_CHECK_1378', false ) ||
+            false == get_option( 'CFTE_SCHEMA_CHECK_1381', false )
+        ) {
             $table = $wpdb->prefix . $this->table_items;
             $this->add_field_verify( $table, 'rep_enable', 'text' );
             $this->add_field_verify( $table, 'rep_days', 'text' );
@@ -219,8 +226,10 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             $this->add_field_verify( $table, 'fp_emailfrommethod', 'text' );
 
             $this->add_field_verify( $table, 'cv_enable_captchaintelligent', 'text' );
+            $this->add_field_verify( $table, 'ai_faq_config', 'mediumtext' );
             update_option( 'CFTE_ONE_TIME_2UPDATE', true );
             update_option( 'CFTE_SCHEMA_CHECK_1378', true );
+            update_option( 'CFTE_SCHEMA_CHECK_1381', true );
         }
     }
 
@@ -376,6 +385,16 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                plugins_url('/js/fbuilderf.jquery.js?nc=5', __FILE__),array("jquery","jquery-ui-core","jquery-ui-datepicker","jquery-ui-widget","jquery-ui-dialog","jquery-ui-position","jquery-ui-tooltip",$this->prefix."_validate_script"), false, true );
 
             wp_enqueue_script( $this->prefix.'_customjs', $this->get_site_url( false ).'?cp_cfte_resources=customjs',array($this->prefix.'_builder_script'));
+
+            if ( ! is_admin() && is_object( $this->ai_chat ) && $this->ai_chat->is_form_chat_ready( $this->item ) ) {
+                wp_enqueue_script(
+                    'cfte-ai-chat-script',
+                    plugins_url( '/js/cfte-ai-chat.js', __FILE__ ),
+                    array(),
+                    $cfte_ver,
+                    true
+                );
+            }
 
             wp_localize_script($this->prefix.'_builder_script', $this->prefix.'_fbuilder_config'.('_'.$this->print_counter), array('obj' =>
             '{"pub":true,"identifier":"'.('_'.$this->print_counter).'","messages": {
@@ -696,6 +715,9 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                  </script>
                  <script type='text/javascript' src='<?php echo plugins_url('js/fbuilderf.jquery.js?nc=5', __FILE__); ?>'></script>
                  <script type='text/javascript' src='<?php echo $this->get_site_url( false ).'?cp_cfte_resources=customjs'; ?>'></script>
+<?php if ( ! is_admin() && is_object( $this->ai_chat ) && $this->ai_chat->is_form_chat_ready( $this->item ) ) { ?>
+                 <script type='text/javascript' src='<?php echo esc_url( plugins_url( 'js/cfte-ai-chat.js?ver=' . ( defined( 'CP_CFEMAIL_VERSION' ) ? CP_CFEMAIL_VERSION : '1.3.80' ), __FILE__ ) ); ?>'></script>
+<?php } ?>
             <?php
         }
         $this->print_counter++;
@@ -1363,13 +1385,17 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     	    if ( 'GET' != $_SERVER['REQUEST_METHOD'] || !isset( $_GET['hdcaptcha_'.$this->prefix.'_post'] ) )
     		    return;
 
-        if ($this->get_param($this->prefix.'_id')) $this->item = $this->get_param($this->prefix.'_id');
+        if ($this->get_param($this->prefix.'_id')) $this->item = intval($this->get_param($this->prefix.'_id'));
 
         $sequence = '';
-        if (isset($_GET["ps"])) $sequence = sanitize_key($_GET["ps"]); else if (isset($_POST["cp_pform_psequence"])) $sequence = sanitize_key($_POST["cp_pform_psequence"]);
+        if (isset($_GET["ps"]) && is_string($_GET["ps"])) {
+            $sequence = sanitize_key(wp_unslash($_GET["ps"]));
+        } elseif (isset($_POST["cp_pform_psequence"]) && is_string($_POST["cp_pform_psequence"])) {
+            $sequence = sanitize_key(wp_unslash($_POST["cp_pform_psequence"]));
+        }
 
         $is_authorized_admin = ( is_admin() && current_user_can( 'edit_pages' ) );
-        $classic_captcha_enabled = ( !$is_authorized_admin && $this->get_option('cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha) != 'false' );
+        $classic_captcha_enabled = ( !$is_authorized_admin && $this->get_option('cv_enable_captcha', CP_CFEMAIL_DEFAULT_cv_enable_captcha) !== 'false' );
 
         // Only start a PHP session when Classic Captcha verification is required or a session cookie already exists
         if (
@@ -1378,27 +1404,53 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         ) {
             @session_start();
         }
-        
-        $captcha_tr = '';
-        if (!empty($_COOKIE['rand_code'.$sequence])) $captcha_tr = get_transient( "cpeople-captcha-".sanitize_key($_COOKIE['rand_code'.$sequence]));
 
-        if (
-               $classic_captcha_enabled &&
-               ( !isset($_SESSION['rand_code'.$sequence]) || (strtolower($this->get_param('hdcaptcha_'.$this->prefix.'_post')) != strtolower($_SESSION['rand_code'.$sequence])) ||
-                 ($_SESSION['rand_code'.$sequence] == '')
-               )
-               &&
-               ( ((strtolower($this->get_param('hdcaptcha_'.$this->prefix.'_post'))) != ($captcha_tr)) ||
-                 ($captcha_tr == '')
-               )
-           )
+        if ( $classic_captcha_enabled )
         {
-            if (isset($_SESSION['rand_code'.$sequence])) {
-                unset($_SESSION['rand_code'.$sequence]);
+            $raw_submitted_captcha = $this->get_param('hdcaptcha_'.$this->prefix.'_post');
+            $submitted_captcha = is_string($raw_submitted_captcha) ? strtolower(trim($raw_submitted_captcha)) : '';
+
+            $configured_chars = intval($this->get_option('cv_chars', CP_CFEMAIL_DEFAULT_cv_chars));
+            $min_captcha_len  = max( 4, min( $configured_chars > 0 ? $configured_chars : 5, 20 ) );
+
+            $session_code = ( isset($_SESSION['rand_code'.$sequence]) && is_string($_SESSION['rand_code'.$sequence]) )
+                ? strtolower(trim($_SESSION['rand_code'.$sequence]))
+                : '';
+
+            $transient_code = '';
+            if ( !empty($_COOKIE['rand_code'.$sequence]) && is_string($_COOKIE['rand_code'.$sequence]) ) {
+                $cookie_token = sanitize_key(wp_unslash($_COOKIE['rand_code'.$sequence]));
+                if ( $cookie_token !== '' ) {
+                    $captcha_tr = get_transient( 'cpeople-captcha-' . $cookie_token );
+                    if ( is_string($captcha_tr) ) {
+                        $transient_code = strtolower(trim($captcha_tr));
+                    }
+                }
             }
-            $this->clear_captcha_cookie($sequence);
-            echo 'captchafailed';
-            exit;
+
+            $session_valid = (
+                $submitted_captcha !== '' &&
+                $session_code !== '' &&
+                strlen($session_code) >= $min_captcha_len &&
+                hash_equals($session_code, $submitted_captcha)
+            );
+
+            $transient_valid = (
+                $submitted_captcha !== '' &&
+                $transient_code !== '' &&
+                strlen($transient_code) >= $min_captcha_len &&
+                hash_equals($transient_code, $submitted_captcha)
+            );
+
+            if ( ! $session_valid && ! $transient_valid )
+            {
+                if (isset($_SESSION['rand_code'.$sequence])) {
+                    unset($_SESSION['rand_code'.$sequence]);
+                }
+                $this->clear_captcha_cookie($sequence);
+                echo 'captchafailed';
+                exit;
+            }
         }
 
     	// if this isn't the real post (it was the captcha verification) then echo ok and exit
@@ -1501,6 +1553,14 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                 : $raw_ip;
         }
         
+        if ( isset( $_POST['cfte_ai_handoff_meta'] ) && $_POST['cfte_ai_handoff_meta'] === '1' ) {
+            if ( class_exists( 'CP_ContactFormToEmail_AI_Chat' ) ) {
+                CP_ContactFormToEmail_AI_Chat::increment_stat( 'handoffs' );
+                $handoff_cfg = is_object( $this->ai_chat ) ? $this->ai_chat->get_form_config( $this->item ) : array();
+                $params      = apply_filters( 'cfte_ai_handoff_payload', $params, intval( $this->item ), $handoff_cfg );
+            }
+        }
+
 	    /**
 	     * Action called before insert the data into database. 
 	     * To the function is passed an array with submitted data.
@@ -1610,11 +1670,14 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     private function clear_captcha_cookie( $sequence )
     {
         $cookie_name = 'rand_code' . $sequence;
-        if ( empty( $_COOKIE[ $cookie_name ] ) ) {
+        if ( empty( $_COOKIE[ $cookie_name ] ) || ! is_string( $_COOKIE[ $cookie_name ] ) ) {
             return;
         }
 
-        delete_transient( 'cpeople-captcha-' . sanitize_key( $_COOKIE[ $cookie_name ] ) );
+        $cookie_token = sanitize_key( wp_unslash( $_COOKIE[ $cookie_name ] ) );
+        if ( $cookie_token !== '' ) {
+            delete_transient( 'cpeople-captcha-' . $cookie_token );
+        }
 
         if ( ! headers_sent() ) {
             $is_secure = function_exists( 'is_ssl' ) ? is_ssl() : false;
@@ -1817,10 +1880,14 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             return;
         }
 
+        $scalars_unslashed = false;
         if (isset($_POST['form_structure_control']) && ((substr_count($_POST['form_structure_control'],"\\") > 1) || substr_count($_POST['form_structure_control'],"\\\"title\\\":")))
+        {
+            $scalars_unslashed = true;
             foreach ($_POST as $item => $value)
                 if (!is_array($value))
                     $_POST[$item] = stripcslashes($value);
+        }
         
         
         $this->ensure_form_table_columns();        
@@ -1884,7 +1951,10 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
                               'cv_noise_length' => sanitize_text_field($_POST['cv_noise_length']),
                               'cv_background' => sanitize_text_field(str_replace('#','',$_POST['cv_background'])),
                               'cv_border' => sanitize_text_field(str_replace('#','',$_POST['cv_border'])),
-                              'cv_text_enter_valid_captcha' => sanitize_text_field($_POST['cv_text_enter_valid_captcha'])
+                              'cv_text_enter_valid_captcha' => sanitize_text_field($_POST['cv_text_enter_valid_captcha']),
+                              'ai_faq_config' => ( isset( $_POST['ai_faq_section_present'] ) && class_exists( 'CP_ContactFormToEmail_AI_Chat' ) )
+                                  ? CP_ContactFormToEmail_AI_Chat::sanitize_form_config_from_post( $_POST, $scalars_unslashed )
+                                  : (string) $this->get_option( 'ai_faq_config', '' )
     	                     )
                         , array( 'id' => $this->item ), null, array( '%d' ));
 
@@ -2505,6 +2575,71 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
     
 
     /**
+     * Render AI & External Channel Bridges Diagnostic Report in the shared diagnostic table layout.
+     *
+     * @param array $diagnostics Structured diagnostic checks returned by CP_ContactFormToEmail_AI_Engine::run_diagnostics().
+     */
+    public function render_ai_diagnostic_report( $diagnostics ) {
+        ?>
+        <div class="cfte-diag-report-wrap">
+            <h4 style="margin:0 0 6px;font-size:15px;font-weight:700;color:var(--cfte-text);"><?php esc_html_e( 'AI & External Integrations Diagnostic Report', 'contact-form-to-email' ); ?></h4>
+            <p class="description" style="margin:0 0 12px;"><?php esc_html_e( 'Live status of WordPress 7.0+ AI Connectors, configured fallback models, keyless reply service, and active channel bridges.', 'contact-form-to-email' ); ?></p>
+
+            <table class="wp-list-table widefat fixed striped posts cfte-diag-table">
+                <thead>
+                    <tr>
+                        <th class="cfte-diag-col-test">&nbsp;&nbsp;<?php esc_html_e( 'Check', 'contact-form-to-email' ); ?></th>
+                        <th class="cfte-diag-col-status">&nbsp;&nbsp;<?php esc_html_e( 'Status', 'contact-form-to-email' ); ?></th>
+                        <th>&nbsp;&nbsp;<?php esc_html_e( 'Details & Recommendations', 'contact-form-to-email' ); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ( $diagnostics as $key => $data ) :
+                        $st  = isset( $data['status'] ) ? strtoupper( (string) $data['status'] ) : 'INFO';
+                        $sev = isset( $data['severity'] ) ? strtolower( (string) $data['severity'] ) : 'low';
+                        if ( $st === 'PASS' ) {
+                            $status_class = 'cfte-diag-status--pass';
+                            $icon         = 'dashicons-yes';
+                        } elseif ( $st === 'INFO' ) {
+                            $status_class = 'cfte-diag-status--info';
+                            $icon         = 'dashicons-info';
+                        } elseif ( $sev === 'critical' || $st === 'FAIL' ) {
+                            $status_class = 'cfte-diag-status--critical';
+                            $icon         = 'dashicons-dismiss';
+                        } else {
+                            $status_class = 'cfte-diag-status--warn';
+                            $icon         = 'dashicons-warning';
+                        }
+                    ?>
+                        <tr>
+                            <td>
+                                <strong><?php echo esc_html( isset( $data['title'] ) ? $data['title'] : $key ); ?></strong>
+                            </td>
+                            <td>
+                                <span class="cfte-diag-status <?php echo esc_attr( $status_class ); ?>">
+                                    <span class="dashicons <?php echo esc_attr( $icon ); ?>"></span>
+                                    <?php echo esc_html( $st ); ?>
+                                </span>
+                            </td>
+                            <td>
+                                <p class="cfte-diag-msg"><?php echo esc_html( isset( $data['message'] ) ? $data['message'] : '' ); ?></p>
+                                <?php if ( ! empty( $data['fix'] ) ) : ?>
+                                    <div class="cfte-diag-fix">
+                                        <strong><span class="dashicons dashicons-lightbulb"></span> <?php esc_html_e( 'Next Step:', 'contact-form-to-email' ); ?></strong>
+                                        <?php echo esc_html( $data['fix'] ); ?>
+                                    </div>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php
+    }
+
+
+    /**
      * AJAX Handler: Persist AI Reply Assistant Opt-In State (Off / On)
      */
     function handle_toggle_ai_reply_ajax() {
@@ -2522,7 +2657,34 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
 
     /**
-     * AJAX Handler: Generate Reply with Free Keyless AI (Pollinations.ai)
+     * AJAX Handler: Persist preferred AI Reply Assistant Engine ('wp_ai' or 'pollinations')
+     */
+    function handle_set_ai_reply_engine_ajax() {
+        check_ajax_referer( 'cfte_reply_nonce', 'nonce' );
+
+        if ( ! current_user_can( 'edit_pages' ) ) {
+            wp_send_json_error( __( 'Unauthorized access.', 'contact-form-to-email' ) );
+        }
+
+        $engine = isset( $_POST['ai_engine'] ) ? sanitize_key( wp_unslash( $_POST['ai_engine'] ) ) : 'pollinations';
+        if ( ! in_array( $engine, array( 'wp_ai', 'pollinations' ), true ) ) {
+            $engine = 'pollinations';
+        }
+
+        if ( $engine === 'wp_ai' && ( ! class_exists( 'CP_ContactFormToEmail_AI_Engine' ) || ! CP_ContactFormToEmail_AI_Engine::is_text_generation_supported() ) ) {
+            wp_send_json_error( __( 'No configured WordPress 7.0+ AI Connector is currently ready for text generation.', 'contact-form-to-email' ) );
+        }
+
+        if ( class_exists( 'CP_ContactFormToEmail_AI_Engine' ) ) {
+            $engine = CP_ContactFormToEmail_AI_Engine::set_reply_engine( $engine );
+        }
+
+        wp_send_json_success( array( 'ai_engine' => $engine ) );
+    }
+
+
+    /**
+     * AJAX Handler: Generate Reply with configured AI Engine (WordPress 7.0+ AI Client or Pollinations.ai)
      */
     function handle_generate_ai_reply_ajax() {
         check_ajax_referer('cfte_reply_nonce', 'nonce');
@@ -2539,11 +2701,21 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
         $instructions     = isset($_POST['instructions']) && trim($_POST['instructions']) !== ''
             ? sanitize_text_field(wp_unslash($_POST['instructions']))
             : 'Write a polite, helpful, and professional reply.';
+        $engine_override  = isset($_POST['ai_engine']) ? sanitize_key(wp_unslash($_POST['ai_engine'])) : '';
 
         if (empty($original_message)) {
             wp_send_json_error('Original message is empty.');
         }
 
+        if ( is_object( $this->ai_engine ) && method_exists( $this->ai_engine, 'generate_admin_reply' ) ) {
+            $result = $this->ai_engine->generate_admin_reply( $original_message, $instructions, $engine_override );
+            if ( is_wp_error( $result ) ) {
+                wp_send_json_error( $result->get_error_message() );
+            }
+            wp_send_json_success( $result );
+        }
+
+        // Legacy fallback if AI engine class is unavailable
         $site_name = get_bloginfo('name');
         $system_prompt = "You are a helpful customer support assistant for '{$site_name}'. "
                        . "Draft a direct email reply to the customer's submission below. "
@@ -2552,7 +2724,6 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
 
         $user_prompt = "Customer Submission:\n{$original_message}\n\nAdmin Instructions for Reply:\n{$instructions}";
 
-        // Call Pollinations keyless text API
         $url = 'https://text.pollinations.ai/' . rawurlencode($system_prompt . "\n\n" . $user_prompt);
 
         $response = wp_remote_get($url, array(
@@ -2573,7 +2744,14 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             wp_send_json_error('AI service is temporarily busy (HTTP ' . $status_code . '). Please try again.');
         }
 
-        wp_send_json_success(array('reply' => trim($body)));
+        wp_send_json_success(array(
+            'reply'         => trim($body),
+            'engine'        => 'pollinations',
+            'provider_name' => 'Pollinations.ai',
+            'model_id'      => 'text.pollinations.ai',
+            'used_fallback' => false,
+            'slot_label'    => 'Free Keyless',
+        ));
     }
     
 
@@ -2644,6 +2822,17 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
             );
         }
 
+        /**
+         * Fires after an administrator reply email has been sent to a contact form submission.
+         *
+         * @param int         $message_id Submission ID.
+         * @param string      $to_email   Recipient email address.
+         * @param string      $subject    Email subject line.
+         * @param string      $reply_body Plain-text reply body.
+         * @param object|null $msg_row    Original database row from cftemail_messages.
+         */
+        do_action( 'cfte_after_reply_sent', $message_id, $to_email, $subject, $reply_body, $msg_row );
+
         return true;
     }
 
@@ -2677,8 +2866,14 @@ class CP_ContactFormToEmail extends CP_CFTEMAIL_BaseClass {
      */
     function handle_get_nonce_ajax() {
         nocache_headers();
+        $form_id    = isset( $_REQUEST['form_id'] ) ? intval( $_REQUEST['form_id'] ) : 0;
+        $chat_nonce = class_exists( 'CP_ContactFormToEmail_AI_Chat' )
+            ? CP_ContactFormToEmail_AI_Chat::create_chat_token( $form_id )
+            : wp_create_nonce( 'cfte_ai_chat_public' );
+
         wp_send_json_success(array(
-            'nonce' => wp_create_nonce('cfte_actions_emailform'),
+            'nonce'      => wp_create_nonce('cfte_actions_emailform'),
+            'chat_nonce' => $chat_nonce,
         ));
     }
 

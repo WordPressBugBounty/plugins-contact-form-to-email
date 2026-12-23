@@ -516,8 +516,20 @@ $j(function() {
 </script>
 
 <?php
-$reply_nonce = wp_create_nonce('cfte_reply_nonce');
+$reply_nonce      = wp_create_nonce( 'cfte_reply_nonce' );
 $ai_reply_enabled = ( get_option( 'cfte_ai_reply_enabled', '0' ) === '1' );
+$ai_settings      = class_exists( 'CP_ContactFormToEmail_AI_Engine' )
+    ? CP_ContactFormToEmail_AI_Engine::get_settings()
+    : array( 'reply_engine' => 'pollinations' );
+$ai_env           = class_exists( 'CP_ContactFormToEmail_AI_Engine' )
+    ? CP_ContactFormToEmail_AI_Engine::get_environment_status()
+    : array( 'wp_ai_available' => false, 'text_supported' => false, 'configured_names' => array(), 'connectors_url' => '' );
+$wp_ai_ready      = ! empty( $ai_env['text_supported'] );
+$active_ai_engine = ( $wp_ai_ready && $ai_settings['reply_engine'] === 'wp_ai' ) ? 'wp_ai' : 'pollinations';
+$ai_tools_url     = admin_url( 'admin.php?page=' . $this->menu_parameter . '_tools#metabox_ai_engine' );
+$wp_ai_providers_lbl = ! empty( $ai_env['configured_names'] )
+    ? implode( ', ', $ai_env['configured_names'] )
+    : __( 'Configured Connector', 'contact-form-to-email' );
 ?>
 
 <!-- Modern Reply & AI Assistant Modal -->
@@ -553,11 +565,59 @@ $ai_reply_enabled = ( get_option( 'cfte_ai_reply_enabled', '0' ) === '1' );
                     </label>
                 </div>
 
-                <p class="cfte-ai-notice">
+                <p class="cfte-ai-notice" id="cfte-ai-notice-pollinations" style="<?php echo ( $active_ai_engine === 'pollinations' ) ? '' : 'display:none;'; ?>">
                     <?php esc_html_e('Privacy Notice: When enabled, clicking "Generate with AI" sends your site name, the Original Submission shown above, and your instructions to the external AI service text.pollinations.ai to generate a draft reply.', 'contact-form-to-email'); ?>
+                </p>
+                <p class="cfte-ai-notice" id="cfte-ai-notice-wp-ai" style="<?php echo ( $active_ai_engine === 'wp_ai' ) ? '' : 'display:none;'; ?>">
+                    <?php
+                    echo esc_html(
+                        sprintf(
+                            /* translators: %s: configured WordPress AI provider name(s) */
+                            __( 'Privacy Notice: When enabled, clicking "Generate with AI" sends your site name, the Original Submission shown above, and your instructions to your configured WordPress AI Connector (%s) using your model fallback chain.', 'contact-form-to-email' ),
+                            $wp_ai_providers_lbl
+                        )
+                    );
+                    ?>
                 </p>
 
                 <div id="cfte-ai-controls" class="cfte-ai-controls" style="<?php echo $ai_reply_enabled ? '' : 'display:none;'; ?>">
+                    <?php if ( $wp_ai_ready ) : ?>
+                    <div class="cfte-ai-engine-bar">
+                        <label for="cfte-ai-engine-select"><?php esc_html_e( 'AI Service:', 'contact-form-to-email' ); ?></label>
+                        <select id="cfte-ai-engine-select" onchange="cp_changeAiReplyEngine(this.value);" <?php disabled( ! $ai_reply_enabled ); ?>>
+                            <option value="wp_ai" <?php selected( $active_ai_engine, 'wp_ai' ); ?>>
+                                <?php
+                                echo esc_html(
+                                    sprintf(
+                                        /* translators: %s: configured provider names */
+                                        __( 'WordPress AI Connector (%s)', 'contact-form-to-email' ),
+                                        $wp_ai_providers_lbl
+                                    )
+                                );
+                                ?>
+                            </option>
+                            <option value="pollinations" <?php selected( $active_ai_engine, 'pollinations' ); ?>>
+                                <?php esc_html_e( 'Free Keyless AI (text.pollinations.ai)', 'contact-form-to-email' ); ?>
+                            </option>
+                        </select>
+                        <?php if ( current_user_can( 'manage_options' ) ) : ?>
+                            <a href="<?php echo esc_url( $ai_tools_url ); ?>" class="cfte-mini-btn" title="<?php esc_attr_e( 'Configure fallback models and run AI diagnostics', 'contact-form-to-email' ); ?>">
+                                ⚙️ <?php esc_html_e( 'Models', 'contact-form-to-email' ); ?>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                    <?php elseif ( ! empty( $ai_env['wp_ai_available'] ) && current_user_can( 'manage_options' ) ) : ?>
+                    <div class="cfte-ai-upgrade-tip">
+                        <span>💡</span>
+                        <span>
+                            <?php esc_html_e( 'Want higher-quality drafts with model fallback?', 'contact-form-to-email' ); ?>
+                            <a href="<?php echo esc_url( $ai_env['connectors_url'] ); ?>"><?php esc_html_e( 'Connect an AI provider in Settings → Connectors', 'contact-form-to-email' ); ?></a>
+                            <?php esc_html_e( 'or manage models in', 'contact-form-to-email' ); ?>
+                            <a href="<?php echo esc_url( $ai_tools_url ); ?>"><?php esc_html_e( 'Settings & Tools', 'contact-form-to-email' ); ?></a>.
+                        </span>
+                    </div>
+                    <?php endif; ?>
+
                     <label for="cfte-ai-instructions" style="font-weight:600;font-size:12.5px;color:var(--cfte-text);display:block;"><?php esc_html_e('AI Assistant Instructions (optional):', 'contact-form-to-email'); ?></label>
                     <div class="cfte-ai-row">
                         <input type="text" id="cfte-ai-instructions" placeholder="<?php esc_attr_e('e.g., Confirm receipt, answer politely, and offer a call on Tuesday at 10 AM', 'contact-form-to-email'); ?>" <?php disabled( ! $ai_reply_enabled ); ?> />
@@ -618,9 +678,11 @@ function cp_toggleAiAssistant(checkbox) {
     var btn = document.getElementById('cfte-btn-ai');
     var status = document.getElementById('cfte-reply-status');
 
+    var engineSel = document.getElementById('cfte-ai-engine-select');
     controls.style.display = enabled ? 'block' : 'none';
     input.disabled = !enabled;
     btn.disabled = !enabled;
+    if (engineSel) engineSel.disabled = !enabled;
     label.innerText = enabled ? 'On' : 'Off';
 
     $j.post(ajaxurl, {
@@ -648,6 +710,32 @@ function cp_toggleAiAssistant(checkbox) {
     });
 }
 
+function cp_changeAiReplyEngine(engine) {
+    var noticePoll = document.getElementById('cfte-ai-notice-pollinations');
+    var noticeWp   = document.getElementById('cfte-ai-notice-wp-ai');
+    var status     = document.getElementById('cfte-reply-status');
+    if (noticePoll) noticePoll.style.display = (engine === 'pollinations') ? '' : 'none';
+    if (noticeWp) noticeWp.style.display = (engine === 'wp_ai') ? '' : 'none';
+
+    $j.post(ajaxurl, {
+        action: 'cfte_set_ai_reply_engine',
+        nonce: '<?php echo esc_js($reply_nonce); ?>',
+        ai_engine: engine
+    }, function(response) {
+        if (!response || !response.success) {
+            if (status) {
+                status.style.color = '#dc2626';
+                status.innerText = (response && response.data) ? response.data : 'Could not update AI service.';
+            }
+        } else if (status) {
+            status.style.color = '#059669';
+            status.innerText = (engine === 'wp_ai')
+                ? '✓ Switched AI Reply Assistant to WordPress AI Connector.'
+                : '✓ Switched AI Reply Assistant to Free Keyless AI (text.pollinations.ai).';
+        }
+    });
+}
+
 function cp_generateAiReply() {
     var toggle = document.getElementById('cfte-ai-toggle');
     var status = document.getElementById('cfte-reply-status');
@@ -660,28 +748,41 @@ function cp_generateAiReply() {
 
     var original = document.getElementById('cfte-reply-original').value;
     var instructions = document.getElementById('cfte-ai-instructions').value;
+    var engineSel = document.getElementById('cfte-ai-engine-select');
+    var selectedEngine = engineSel ? engineSel.value : '<?php echo esc_js( $active_ai_engine ); ?>';
     var btn = document.getElementById('cfte-btn-ai');
 
     btn.disabled = true;
     btn.innerText = 'Generating...';
     status.style.color = '#4f46e5';
-    status.innerText = 'Contacting AI...';
+    status.innerText = (selectedEngine === 'wp_ai') ? 'Contacting WordPress AI...' : 'Contacting AI...';
 
     $j.post(ajaxurl, {
         action: 'cfte_generate_ai_reply',
         nonce: '<?php echo esc_js($reply_nonce); ?>',
         original_message: original,
-        instructions: instructions
+        instructions: instructions,
+        ai_engine: selectedEngine
     }, function(response) {
         btn.disabled = false;
         btn.innerText = '✨ Generate with AI';
-        if (response.success) {
+        if (response && response.success) {
             document.getElementById('cfte-reply-body').value = response.data.reply;
             status.style.color = '#059669';
-            status.innerText = '✓ Draft generated!';
+            var metaParts = [];
+            if (response.data.provider_name) metaParts.push(response.data.provider_name);
+            if (response.data.model_id && response.data.model_id !== response.data.provider_name) metaParts.push(response.data.model_id);
+            var statusMsg = '✓ Draft generated';
+            if (metaParts.length) {
+                statusMsg += ' via ' + metaParts.join(' · ');
+            }
+            if (response.data.used_fallback && response.data.slot_label) {
+                statusMsg += ' (' + response.data.slot_label + ')';
+            }
+            status.innerText = statusMsg + '!';
         } else {
             status.style.color = '#dc2626';
-            status.innerText = response.data || 'Failed to generate reply.';
+            status.innerText = (response && response.data) ? response.data : 'Failed to generate reply.';
         }
     }).fail(function() {
         btn.disabled = false;
